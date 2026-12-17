@@ -2,9 +2,15 @@
 
 Dropwave is a skinnable Windows desktop app for saving individual videos, songs and clips with yt-dlp. Pick a format, adjust the timestamps if needed and save without using a terminal.
 
+## [Download Dropwave for Windows (64-bit)](https://github.com/iassongm-cpu/Dropwave/releases/latest/download/Dropwave-Setup-x64.exe)
+
+Run **Dropwave-Setup-x64.exe** and follow the prompts. Setup installs Dropwave for your Windows account, adds a Start menu shortcut and offers a desktop shortcut. It downloads and verifies the media tools during installation, so stay online. Allow about 1 GB of free disk space for setup.
+
+Requires Windows 10 or 11 (x64) with .NET Framework 4.8. The installer is unsigned, so Windows may display an unknown publisher warning. A SHA-256 checksum is available on the [release page](https://github.com/iassongm-cpu/Dropwave/releases/latest).
+
 ![Dropwave on first launch with the Ronin V3 skin](docs/ronin.png)
 
-## Build and run on Windows
+## Build from source (optional)
 
 1. Install the .NET Framework 4.8 runtime and a .NET SDK (5 or newer) on 64-bit Windows.
 2. Create a **tools** directory in the project root. Download the Windows x64 binaries from [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases), [FFmpeg builds](https://github.com/yt-dlp/FFmpeg-Builds/releases) and [Deno](https://github.com/denoland/deno/releases). Extract the archives and place **yt-dlp.exe**, **ffmpeg.exe**, **ffprobe.exe** and **deno.exe** directly inside **tools**. These binaries are distributed separately by their respective projects.
@@ -15,6 +21,8 @@ powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\build.ps1
 ~~~
 
 4. Double-click **Dropwave.exe**. Keep **tools** beside it. Internet access is required for media lookups, downloads and updater checks.
+
+To rebuild the installer, compile **installer/Dropwave.iss** with Inno Setup 7 after building the app. The setup executable is written to **build/**.
 
 ## Download a file
 
@@ -90,7 +98,7 @@ The source is in **src**. For development, use Windows PowerShell 5.1 in STA mod
 ## Components
 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12) for Windows, originally packaged at version 2026.12.12.
-- [FFmpeg and FFprobe](https://github.com/yt-dlp/FFmpeg-Builds) from the installed Windows GPL build N-127043-g5a54fcf75e.
+- [FFmpeg and FFprobe](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) from the Windows essentials 9.1 build for the installer.
 - [Deno](https://github.com/denoland/deno/releases/tag/v2.9.8) 2.9.8 for Windows.
 
 Dropwave is an independent project. The external tools retain their respective licences.
