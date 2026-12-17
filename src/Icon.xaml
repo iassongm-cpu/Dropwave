@@ -1,0 +1,106 @@
+<Viewbox xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Canvas Width="64" Height="64">
+    <Canvas.Resources>
+      <PathGeometry x:Key="Glass" Figures="M32,7.3 C53.5,7.3 56.7,9.9 56.7,31 C56.7,52.1 53.5,54.7 32,54.7 C10.5,54.7 7.3,52.1 7.3,31 C7.3,9.9 10.5,7.3 32,7.3 Z"/>
+      <GeometryGroup x:Key="Wave">
+        <RectangleGeometry Rect="11.5,25.5,5,10" RadiusX="2.5" RadiusY="2.5"/>
+        <RectangleGeometry Rect="19.3,18.5,5.6,24.8" RadiusX="2.8" RadiusY="2.8"/>
+        <RectangleGeometry Rect="28.3,11,7.4,40.3" RadiusX="3.7" RadiusY="3.7"/>
+        <RectangleGeometry Rect="39.1,22.5,5.6,20.8" RadiusX="2.8" RadiusY="2.8"/>
+        <RectangleGeometry Rect="47.5,24.7,5,10.8" RadiusX="2.5" RadiusY="2.5"/>
+      </GeometryGroup>
+    </Canvas.Resources>
+
+    <!-- The lower lip of the titanium case catches a separate reflection. -->
+    <Path Data="M32,.6 C59,.6 63.6,4.7 63.6,32 C63.6,59.3 59,63.4 32,63.4 C5,63.4 .4,59.3 .4,32 C.4,4.7 5,.6 32,.6 Z"
+          Stroke="#29313A" StrokeThickness=".75">
+      <Path.Fill>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+          <GradientStop Color="#404850" Offset="0"/>
+          <GradientStop Color="#ACB5BD" Offset=".075"/>
+          <GradientStop Color="#3F4850" Offset=".22"/>
+          <GradientStop Color="#79838C" Offset=".54"/>
+          <GradientStop Color="#BFC9D0" Offset=".79"/>
+          <GradientStop Color="#3F4951" Offset=".96"/>
+          <GradientStop Color="#202732" Offset="1"/>
+        </LinearGradientBrush>
+      </Path.Fill>
+    </Path>
+    <Path Data="M32,.9 C58.4,.9 63,4.8 63,31 C63,57.2 58.4,61.1 32,61.1 C5.6,61.1 1,57.2 1,31 C1,4.8 5.6,.9 32,.9 Z"
+          StrokeThickness="1.1">
+      <Path.Stroke>
+        <LinearGradientBrush StartPoint=".36,0" EndPoint=".65,1">
+          <GradientStop Color="#FFFFFF" Offset="0"/>
+          <GradientStop Color="#B7C2CC" Offset=".43"/>
+          <GradientStop Color="#48535C" Offset=".85"/>
+          <GradientStop Color="#A0A8AF" Offset="1"/>
+        </LinearGradientBrush>
+      </Path.Stroke>
+      <Path.Fill>
+        <LinearGradientBrush StartPoint=".4,-.04" EndPoint=".6,1.05">
+          <GradientStop Color="#929FA9" Offset="0"/>
+          <GradientStop Color="#F5FAFF" Offset=".09"/>
+          <GradientStop Color="#D2D9DE" Offset=".24"/>
+          <GradientStop Color="#929FAC" Offset=".47"/>
+          <GradientStop Color="#6F7D89" Offset=".55"/>
+          <GradientStop Color="#E0E6EB" Offset=".79"/>
+          <GradientStop Color="#FFFFFF" Offset=".9"/>
+          <GradientStop Color="#88919B" Offset="1"/>
+        </LinearGradientBrush>
+      </Path.Fill>
+    </Path>
+
+    <!-- Recessed graphite gasket and the backlit LCD. -->
+    <Path Data="M32,4.6 C55.8,4.6 59.45,7.7 59.45,31 C59.45,54.3 55.8,57.4 32,57.4 C8.2,57.4 4.55,54.3 4.55,31 C4.55,7.7 8.2,4.6 32,4.6 Z"
+          StrokeThickness="1.2">
+      <Path.Stroke>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+          <GradientStop Color="#647078" Offset="0"/>
+          <GradientStop Color="#B1BBC2" Offset=".5"/>
+          <GradientStop Color="#FFFFFF" Offset="1"/>
+        </LinearGradientBrush>
+      </Path.Stroke>
+      <Path.Fill>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+          <GradientStop Color="#0A1013" Offset="0"/>
+          <GradientStop Color="#242B31" Offset=".6"/>
+          <GradientStop Color="#4D595B" Offset="1"/>
+        </LinearGradientBrush>
+      </Path.Fill>
+    </Path>
+    <Path Data="{StaticResource Glass}">
+      <Path.Fill>
+        <RadialGradientBrush Center=".48,.55" GradientOrigin=".48,.55" RadiusX=".65" RadiusY=".68">
+          <GradientStop Color="#EAFF64" Offset="0"/>
+          <GradientStop Color="#C5FF27" Offset=".55"/>
+          <GradientStop Color="#A6E816" Offset=".77"/>
+          <GradientStop Color="#508310" Offset=".97"/>
+        </RadialGradientBrush>
+      </Path.Fill>
+    </Path>
+    <Path Data="{StaticResource Glass}">
+      <Path.Fill>
+        <DrawingBrush Viewport="0,0,2,2" ViewportUnits="Absolute" TileMode="Tile">
+          <DrawingBrush.Drawing>
+            <DrawingGroup>
+              <GeometryDrawing Brush="Transparent" Geometry="M0,0 H2 V2 H0 Z"/>
+              <GeometryDrawing Brush="#1205280C" Geometry="M0,0 H2 V.52 H0 Z"/>
+            </DrawingGroup>
+          </DrawingBrush.Drawing>
+        </DrawingBrush>
+      </Path.Fill>
+    </Path>
+    <Path Data="{StaticResource Wave}" Fill="#A8F6FF99" Canvas.Top=".7"/>
+    <Path Data="{StaticResource Wave}" Fill="#101B11"/>
+    <Path Data="M8,28 C8,10.6 11.6,8 32,8 C50.2,8 54.1,10 55.4,21.6 Q40.2,21.5 8,32 Z">
+      <Path.Fill>
+        <LinearGradientBrush StartPoint=".5,0" EndPoint=".55,1">
+          <GradientStop Color="#9AFFFFFF" Offset="0"/>
+          <GradientStop Color="#34FFFFFF" Offset=".42"/>
+          <GradientStop Color="#0DFFFFFF" Offset="1"/>
+        </LinearGradientBrush>
+      </Path.Fill>
+    </Path>
+  </Canvas>
+</Viewbox>

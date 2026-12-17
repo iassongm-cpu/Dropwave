@@ -1,0 +1,9 @@
+/build/
+/tools/
+*.exe
+*.zip
+*.html
+*.user
+.vs/
+preferences.json
+.env*
