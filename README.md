@@ -1,6 +1,14 @@
 # Dropwave
 
-Dropwave is a skinnable Windows desktop app for saving individual videos, songs and clips with yt-dlp. Pick a format, adjust the timestamps if needed and save without using a terminal.
+Dropwave is a skinnable desktop app for saving individual videos, songs and clips with yt-dlp. Pick a format, adjust the timestamps if needed and save without using a terminal.
+
+## Download for Mac · preview
+
+**[Apple silicon (.dmg)](https://github.com/iassongm-cpu/Dropwave/releases/download/mac-v1.5.1-beta.1/Dropwave-Apple-Silicon.dmg)** · **[Intel (.dmg)](https://github.com/iassongm-cpu/Dropwave/releases/download/mac-v1.5.1-beta.1/Dropwave-Intel.dmg)** · [Checksums and test status](https://github.com/iassongm-cpu/Dropwave/releases/tag/mac-v1.5.1-beta.1)
+
+Targets macOS 13 Ventura or later. Check **Apple menu → About This Mac**. Choose Apple silicon for an Apple M-series chip or Intel for an Intel processor. Open the disk image, drag **Dropwave** into **Applications**, eject the image and open the app from Applications. Stay online for the first launch while it downloads and verifies the media tools.
+
+The Mac preview was cross-built on Windows and has not been launched on a Mac. It has an ad hoc signature and no Apple notarisation. macOS may block it. See [Apple’s app safety guidance](https://support.apple.com/en-us/102445). [Mac source and build notes](mac/README.md)
 
 ## [Download Dropwave for Windows (64-bit)](https://github.com/iassongm-cpu/Dropwave/releases/latest/download/Dropwave-Setup-x64.exe)
 
@@ -10,7 +18,7 @@ Requires Windows 10 or 11 (x64) with .NET Framework 4.8. The installer is unsign
 
 ![Dropwave on first launch with the Ronin V3 skin](docs/ronin.png)
 
-## Build from source (optional)
+## Build from source on Windows (optional)
 
 1. Install the .NET Framework 4.8 runtime and a .NET SDK (5 or newer) on 64-bit Windows.
 2. Create a **tools** directory in the project root. Download the Windows x64 binaries from [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases), [FFmpeg builds](https://github.com/yt-dlp/FFmpeg-Builds/releases) and [Deno](https://github.com/denoland/deno/releases). Extract the archives and place **yt-dlp.exe**, **ffmpeg.exe**, **ffprobe.exe** and **deno.exe** directly inside **tools**. These binaries are distributed separately by their respective projects.
@@ -77,7 +85,7 @@ A higher output bitrate or a lossless format cannot restore detail missing from 
 
 The gear opens **Settings**. You can automatically show each saved file in Explorer or turn off recording new downloads. **History** keeps up to 30 file paths, sizes and times on this computer. **Clear history** removes those entries and leaves the media files in place. The app stores settings and history in %LOCALAPPDATA%\Dropwave\preferences.json. It does not save the pasted links in history.
 
-If a previously working site stops downloading, go to **Settings → Update yt-dlp**. The app checks the official GitHub stable release, verifies the downloaded executable against the published SHA-256 digest and replaces its own copy. Other installations are unaffected.
+On Windows, if a previously working site stops downloading, go to **Settings → Update yt-dlp**. The app checks the official GitHub stable release, verifies the downloaded executable against the published SHA-256 digest and replaces its own copy. The Mac preview uses pinned versions. Its **Check tools** button rechecks those downloads.
 
 **Ctrl+L** selects the link. **Enter** starts a download from the link field. **Ctrl+N** starts a new entry. **Ctrl+H** opens history. **Ctrl+,** opens settings. **Esc** returns to the form.
 
@@ -87,7 +95,7 @@ Dropwave handles one public video or song at a time. Use links to individual ite
 
 ## Implementation
 
-Dropwave is a 64-bit Windows WPF application built for .NET Framework 4.8. It calls the original yt-dlp application through its structured output and progress templates. FFprobe checks the streams and FFmpeg creates the chosen format. Deno supports YouTube extraction. The app uses no local web server during normal operation.
+The Windows version uses WPF on .NET Framework 4.8. The Mac preview uses Electron. Both call yt-dlp through its structured output and progress templates. FFprobe checks the streams and FFmpeg creates the chosen format. Deno supports YouTube extraction. The app uses no local web server during normal operation.
 
 The source is in **src**. For development, use Windows PowerShell 5.1 in STA mode and a .NET SDK with Roslyn C# 9 or newer. Close Dropwave before rebuilding with **build.ps1**. The build generates the Windows icon from **src/Icon.xaml** and renders the silver casing from **art/Housing.cs**. Both are embedded in the program. Additional shells are drawn in WPF using SkinArt.cs, Plum.cs, Ronin.cs, VisorShell.cs and Wings.cs.
 

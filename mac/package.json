@@ -1,0 +1,8 @@
+{
+  "name": "dropwave",
+  "productName": "Dropwave",
+  "version": "1.5.1",
+  "private": true,
+  "main": "main.cjs",
+  "description": "Dropwave for macOS"
+}

@@ -3,6 +3,9 @@
 *.exe
 *.zip
 *.html
+!/mac/index.html
+/mac/.impeccable/
+/mac/__pycache__/
 *.user
 .vs/
 preferences.json
