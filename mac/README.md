@@ -1,8 +1,8 @@
 # Dropwave for macOS · preview
 
-This port uses the original WPF casing artwork rendered at 2× resolution. The controls, display, timestamps and skin selector run in a sandboxed Electron renderer. The main process handles preferences, Finder, folder selection, downloads and conversion. Source links are passed to yt-dlp as arguments. The app never loads the source site in the renderer.
+This build shares the five Blender skins with the Windows app. The controls, display, timestamps and skin selector run in a sandboxed Electron renderer. The main process handles preferences, Finder, folder selection, downloads and conversion. Source links are passed to yt-dlp as arguments. The app never loads the source site in the renderer.
 
-The default skin is Ronin V3. Use ⌘K to change skins, ⌘B to select a colour, ⌘L for the media link, ⌘Y for history and ⌘N for a new download. The preferences, optional history and verified tool cache live in the app's user data directory under ~/Library/Application Support/. Dragging the app to the Trash leaves user data and downloaded media in place.
+The default skin is Gundam. Use ⌘K to change skins, ⌘B to select a colour, ⌘L for the media link, ⌘Y for history and ⌘N for a new download. The preferences, optional history and verified tool cache live in the app's user data directory under ~/Library/Application Support/. Dragging the app to the Trash leaves user data and downloaded media in place.
 
 ## Supported builds
 
@@ -40,4 +40,4 @@ electron mac --smoke-test
 
 Also mount the release DMG, drag the app into Applications, verify with codesign --verify --deep --strict and test a first launch, folder permissions, cancellation, all formats and a restart. The test harness is excluded from the distributed app.
 
-The art can be regenerated from a Windows build with mac/export-art.ps1. The PNGs are checked in so Mac builds need no Windows toolchain.
+WebGL renders the five players using Blender meshes and baked textures in `assets/SoftClub` (Gundam) and `assets/Series` (Pixie, Vortex, Tidal and Plum). Moving the pointer outside the window gently turns the player towards it. Moving back inside centres the controls. The app uses a static front view when Reduce Motion is on or WebGL is unavailable. The artwork is included so Mac builds need no Windows toolchain.

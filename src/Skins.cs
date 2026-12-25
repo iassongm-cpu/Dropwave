@@ -10,7 +10,7 @@ namespace Dropwave
 {
     public sealed partial class MainView
     {
-        static readonly string[] cases = { "Original", "Tidal", "Plum", "Ronin", "Pixie", "Vortex", "Visor" };
+        static readonly string[] cases = { "Gundam", "Pixie", "Vortex", "Tidal", "Plum" };
         readonly Dictionary<string,ImageSource> artwork = new Dictionary<string,ImageSource>();
         Brush silver, socket;
 
@@ -18,37 +18,30 @@ namespace Dropwave
         {
             silver = Brush("Chrome");
             socket = Brush("Socket");
-            // Keep custom backlights from the retired casing.
-            if (prefs.Housing == "Afterburn")
+            if (prefs.Backlights.TryGetValue("SoftClub",out var saved))
             {
-                prefs.Housing = "Plum";
-                if (prefs.Skin == "Amber") prefs.Skin="Lime";
+                if (!prefs.Backlights.ContainsKey("Gundam")) prefs.Backlights["Gundam"]=saved;
+                prefs.Backlights.Remove("SoftClub");
             }
-            if (Array.IndexOf(cases, prefs.Housing) < 0) prefs.Housing = "Original";
+            if (prefs.Housing=="SoftClub") prefs.Housing="Gundam";
+            if (prefs.Housing=="Afterburn") prefs.Housing="Plum";
+            if (Array.IndexOf(cases,prefs.Housing)<0)
+            {
+                prefs.Housing="Gundam";
+                prefs.Skin=Backlight("Gundam");
+            }
             prefs.Backlights[prefs.Housing] = prefs.Skin;
             ApplyCase(prefs.Housing);
             Button("Skins").Click += (_, __) => Page(Element("Gallery").IsVisible ? "Form" : "Gallery");
         }
 
         string Backlight(string name) => prefs.Backlights.TryGetValue(name, out var saved) && IsColour(saved) ? saved :
-            name == "Tidal" ? "Ice" : name == "Vortex" ? "#FF4519" : name == "Pixie" ? "#C6D79A" : name == "Visor" || name == "Ronin" ? "Seafoam" : "Lime";
+            name == "Tidal" ? "Ice" : name == "Vortex" ? "#FF4519" : name == "Pixie" ? "#C6D79A" : name == "Gundam" ? "Seafoam" : "Lime";
 
         ImageSource CaseImage(string name)
         {
             if (artwork.TryGetValue(name, out var cached)) return cached;
-            ImageSource result;
-            if (name == "Original")
-            {
-                using var stream = typeof(MainView).Assembly.GetManifestResourceStream("Housing.png");
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.StreamSource = stream;
-                bitmap.EndInit();
-                bitmap.Freeze();
-                result = bitmap;
-            }
-            else result = name switch { "Visor" => VisorShell.Create(), "Pixie" => SkinArt.Wings(true), "Vortex" => SkinArt.Wings(false), "Ronin" => Ronin.Create(), "Plum" => Plum.Create(), _ => SkinArt.Create() };
+            ImageSource result = name=="Gundam" ? ClubBitmap("plate") : SeriesBitmap(name,"plate");
             artwork[name] = result;
             return result;
         }
@@ -65,15 +58,15 @@ namespace Dropwave
             resources["LogoShadow"] = plum || blue ? Color.FromRgb(0,16,42) : Colors.White;
             resources["Chrome"] = blue ? SkinArt.Linear("#82AEE0", "#FFFFFF", "#C9E6FF", "#96BFEA", "#EAF8FF", "#5284BB") :
                 plum ? SkinArt.Linear("#756390", "#504366", "#312945", "#241938", "#46385E", "#2B203E") :
-                IsRonin ? SkinArt.Linear("#EFF2FF", "#FFFFFF", "#ECF0F9", "#B0BAD3", "#DFE7F5") : silver;
+                IsWide ? SkinArt.Linear("#EFF2FF", "#FFFFFF", "#ECF0F9", "#B0BAD3", "#DFE7F5") : silver;
             resources["Socket"] = blue ? SkinArt.Linear("#001433","#012961","#124A92","#2060A1") :
                 plum ? SkinArt.Linear("#170D29","#271D3E","#372A52") : socket;
             resources["KeyText"] = SkinArt.Paint(plum ? "#FCF4A6" : blue ? "#102956" : "#141A22");
-            if(name=="Vortex")
+            if(IsWide)
             {
-                resources["PlateText"]=resources["Engraving"]=resources["KeyText"]=SkinArt.Paint("#FFF2E8");
-                resources["LogoShadow"]=resources["ReliefLight"]=Colors.Black;
-                resources["Chrome"]=SkinArt.Linear("#78787C","#39393E","#17171B","#29292E","#48484F");
+                resources["Chrome"]=SkinArt.Linear("#43405D","#292744","#201D33","#252442");
+                resources["PlateText"]=resources["KeyText"]=SkinArt.Paint("#F0EFFF");
+                resources["Socket"]=SkinArt.Linear("#191A32","#111429","#121628");
             }
             SetPalette(Backlight(name));
             DrawMeter(0);
@@ -104,21 +97,24 @@ namespace Dropwave
             {
                 bool current = prefs.Housing == name;
                 var tile = Button("Skin" + name);
+                tile.Tag = IsWide && current ? "Primary" : "12";
                 tile.SetResourceReference(Control.BackgroundProperty, current ? "Lens" : "Chrome");
                 tile.SetResourceReference(Control.ForegroundProperty, current ? "Ink" : "KeyText");
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
-                bool version=name=="Visor" || name=="Ronin";
-                var preview = new Image { Width = version ? (IsRonin?78:56) : (IsRonin?130:104), Height = version?38:54, Stretch = Stretch.Uniform,
-                    Source = SkinArt.Preview(CaseImage(name), name, ActualColour(Backlight(name))) };
+                string title = name;
+                var preview = new Image { Width = IsWide ? 69 : 96, Height = 41, Stretch = Stretch.Uniform,
+                    Source = name=="Gundam" ? SoftPreview : SeriesBitmap(name,"preview") };
                 RenderOptions.SetBitmapScalingMode(preview, BitmapScalingMode.HighQuality);
                 row.Children.Add(preview);
-                var caption = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Width = version ? 42 : 86, Margin = new Thickness(3,0,0,0) };
-                caption.Children.Add(new TextBlock { Text = version ? "Ronin" : name, FontSize = version?12:15 });
-                caption.Children.Add(new TextBlock { Text = version ? (name=="Visor"?"V2":"V3")+(current?" ✓":"") : current ? "SELECTED" : "APPLY  ›", FontSize = 11,
-                    Opacity = .8, Margin = new Thickness(1,5,0,0) });
+                var caption = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Width = IsWide ? 67 : 85, Margin = new Thickness(5,0,0,0) };
+                caption.Children.Add(new TextBlock { Text = title, FontSize = IsWide ? 13 : 14 });
+                if (!IsWide)
+                    caption.Children.Add(new TextBlock { Text = current ? "SELECTED" : "APPLY  ›", FontSize = 11, Opacity = .8, Margin = new Thickness(1,2,0,0) });
+                else if (current)
+                    caption.Children.Add(new TextBlock { Text = "Selected", FontSize = 11, Opacity = .78, Margin = new Thickness(0,1,0,0) });
                 row.Children.Add(caption);
                 tile.Content = row;
-                tile.ToolTip = version ? (name=="Visor"?"Ronin V2 · Glass visor":"Ronin V3 · Twin eyes") : current ? name + " is selected" : "Switch to " + name;
+                tile.ToolTip = current ? title + " is selected" : "Switch to " + title;
             }
         }
     }

@@ -1,7 +1,7 @@
 [Setup]
 AppId=Dropwave.iassongm-cpu
 AppName=Dropwave
-AppVersion=1.5.1
+AppVersion=1.6.0
 AppPublisher=iassongm-cpu
 AppPublisherURL=https://github.com/iassongm-cpu/Dropwave
 DefaultDirName={localappdata}\Programs\Dropwave

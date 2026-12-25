@@ -44,15 +44,18 @@ try {
 $refs = 'mscorlib','System','System.Core','System.Xml','System.Xaml','System.Web.Extensions','System.Net.Http','WPF\PresentationCore','WPF\PresentationFramework','WPF\WindowsBase'
 $opts = @('/nologo','/nostdlib+','/utf8output','/langversion:9','/target:winexe','/platform:x64','/optimize+','/win32icon:build\Dropwave.ico','/win32manifest:src\app.manifest',"/out:$Output")
 foreach ($ref in $refs) { $opts += "/reference:$framework\$ref.dll" }
-$skin = "build\Housing.png"
-if (!(Test-Path -LiteralPath $skin) -or (Get-Item -LiteralPath art\Housing.cs).LastWriteTime -gt (Get-Item -LiteralPath $skin).LastWriteTime) {
-    $artRefs = $opts | Where-Object { $_.StartsWith('/reference:') }
-    dotnet $csc /nologo /nostdlib+ /langversion:9 /optimize+ /target:exe /out:build\RenderHousing.exe @artRefs art\Housing.cs
-    if ($LASTEXITCODE -ne 0) { throw 'Could not compile the housing renderer' }
-    & .\build\RenderHousing.exe $skin
-    if ($LASTEXITCODE -ne 0) { throw 'Could not render metalwork' }
+foreach ($style in 'Plum','Pixie','Vortex','Tidal') {
+    foreach ($assetName in 'plate.png','video.png','body.bin','preview.png') {
+        $asset = Get-Item -LiteralPath "mac\assets\Series\$style\$assetName" -ErrorAction Stop
+        $opts += "/resource:$($asset.FullName),$style.$assetName"
+    }
 }
-$opts += "/resource:$skin,Housing.png"
+$opts += "/resource:mac\assets\Series\Pixie\body-atlas.png,Pixie.body-atlas.png"
+$needed = @('plate.png','preview.png','video.png','head-3-2.png','head.bin','wings.bin','head-atlas.png','wings-atlas.png','glass.png')
+foreach ($name in $needed) {
+    $asset = Get-Item -LiteralPath "mac\assets\SoftClub\$name"
+    $opts += "/resource:$($asset.FullName),SoftClub.$name"
+}
 foreach ($xaml in Get-ChildItem -LiteralPath src -Filter "*.xaml") { $opts += "/resource:$($xaml.FullName),$($xaml.Name)" }
 $files = (Get-ChildItem -LiteralPath src -Filter "*.cs").FullName
 dotnet $csc @opts @files

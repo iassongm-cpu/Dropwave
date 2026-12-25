@@ -1,11 +1,14 @@
 'use strict'
 const $=id=>document.getElementById(id), api=window.deck
-const defaults={Original:'#b3ff00',Tidal:'#29daff',Plum:'#b3ff00',Ronin:'#49ffcf',Visor:'#49ffcf',Pixie:'#c6d79a',Vortex:'#ff4519'}
-const labels={Ronin:'Ronin V3',Visor:'Ronin V2'}
+const defaults={Gundam:'#99fbe4',Pixie:'#99fbe4',Vortex:'#ff4519',Tidal:'#29daff',Plum:'#b3ff00'}
+const skinRoot=name=>name==='Gundam'?'assets/SoftClub/':'assets/Series/'+name+'/'
 const presets={Lime:'#b3ff00',Seafoam:'#49ffcf',Ice:'#29daff',Violet:'#da83ff',Rose:'#ff6694',Amber:'#ff851b'}
 const formats={audio:['MP3','M4A','WAV','FLAC','Opus'],video:['MP4','MKV','WebM']}
 let p,skin,wide,busy=false,page='',duration=null,lookupTimer,seq=0,frame=0,until=0,ready=false
 const form=$('form'), deckEl=$('deck'), link=$('link'), start=$('start'),end=$('end'), fmt=$('format'), quality=$('quality')
+const clubHead=softClubHead(deckEl,$('head'),api)
+const clubDock=softClubDock($)
+const clubLights=softClubLights($,presets,defaults.Gundam,chooseColor)
 const save=()=>api.save(p)
 const mode=()=>p.video?'video':'audio'
 const clip=()=>$('length').selectedIndex===1
@@ -13,6 +16,11 @@ function scale(){
   deckEl.style.transform='scale('+Math.min(innerWidth/deckEl.offsetWidth,innerHeight/deckEl.offsetHeight)+')'
 }
 window.onresize=scale
+function chooseColor(value){
+  p.colors[skin]=value
+  palette(value)
+  save()
+}
 function palette(value){
   const c=/^#[0-9a-f]{6}$/i.test(value)?value:defaults[skin]
   const [r,g,b]=c.slice(1).match(/../g).map(x=>parseInt(x,16))
@@ -20,15 +28,24 @@ function palette(value){
   deckEl.style.setProperty('--accent',c)
   deckEl.style.setProperty('--ink',lum<94?'#fff':'#101719')
   deckEl.style.setProperty('--light','color-mix(in srgb,'+c+',white '+(lum<120?'65':'20')+'%)')
+  deckEl.classList.toggle('tinted',c!==defaults[skin])
+  clubLights.sync(wide?c:null)
+  clubHead.light(c)
   draw()
 }
 function apply(name){
-  skin=p.skin=Object.hasOwn(defaults,name)?name:'Ronin'
-  wide=['Pixie','Ronin','Visor','Vortex'].includes(skin)
-  $('shell').src='assets/'+skin+'.png'
+  skin=p.skin=Object.hasOwn(defaults,name)?name:'Gundam'
+  wide=['Gundam','Pixie','Vortex'].includes(skin)
+  $('shell').src=skinRoot(skin)+'plate.png'
   deckEl.className=skin+(wide?' wide':'')
+  clubHead.enable(skin,skinRoot(skin))
+  $('history').textContent=wide?'History':'↶　HISTORY'
+  $('paste').textContent=wide?'Paste':'PASTE'
+  $('change').textContent=wide?'Change':'CHANGE'
   $('display').title=skin==='Pixie'?'Play with Pixie':'Switch visualiser'
-  link.placeholder=wide?'Paste a media link':'Paste a YouTube or other media link'
+  link.placeholder=wide?'Paste a link':'Paste a YouTube or other media link'
+  const best=quality.querySelector('option[value="Best"]')
+  if(best)best.text=wide?'Best':'Best available'
   palette(p.colors[skin])
   deckEl.hidden=false
   refresh()
@@ -36,13 +53,15 @@ function apply(name){
   api.fit(wide).then(scale)
 }
 function options(node,list,saved){
-  node.replaceChildren(...list.map(v=>new Option(v==='Best'?'Best available':v,v)))
+  node.replaceChildren(...list.map(v=>new Option(v==='Best'&&!wide?'Best available':v,v)))
   node.value=list.includes(saved)?saved:list[0]
 }
 function setMode(video){
   p.video=video
-  $('audio').classList.toggle('active',!video)
-  $('video').classList.toggle('active',video)
+  for(const name of ['audio','video']){
+    $(name).classList.toggle('active',mode()===name)
+    $(name).setAttribute('aria-pressed',String(mode()===name))
+  }
   options(fmt,formats[mode()],p.formats[mode()])
   setQuality()
 }
@@ -56,10 +75,11 @@ function setQuality(){
 }
 function refresh(){
   deckEl.classList.toggle('clip',clip())
+  if(wide)clubDock.sync()
   $('readout').textContent=fmt.value.toUpperCase()
   $('bitrate').textContent=quality.value.toUpperCase()
   $('mode').textContent=mode().toUpperCase()
-  $('download').textContent='DOWNLOAD '+fmt.value.toUpperCase()+(clip()?' CLIP':'')
+  $('downloadLabel').textContent='DOWNLOAD '+fmt.value.toUpperCase()+(clip()?' CLIP':'')
   updateTime()
 }
 function folder(path){
@@ -92,7 +112,7 @@ function range(){
 function updateTime(){
   start.placeholder=duration>=3600?'00:00:00':'00:00'
   end.placeholder=duration?stamp(Math.ceil(duration)):'--:--'
-  $('duration').textContent=''
+  $('duration').textContent=wide&&duration&&!clip()?stamp(Math.ceil(duration)):''
   if(!clip())return
   try {
     const a=range(),d=(a.end??duration)-a.start
@@ -115,6 +135,8 @@ function reset(){
   statusText('READY')
 }
 function feedback(status,text,choices,showProgress=false){
+  clubDock.close()
+  clubLights.close()
   statusText(status)
   $('download').hidden=true
   $('feedback').hidden=false
@@ -167,12 +189,13 @@ function spin(ms){
   if(!frame)frame=requestAnimationFrame(draw)
 }
 function draw(now=0){
-  const m=$('meter'),c=m.getContext('2d'),pet=skin==='Pixie',eyes=skin==='Ronin'
-  const w=eyes?320:pet?160:294,h=eyes?150:pet?144:46
+  if(skin==='Gundam'){frame=0;return}
+  const m=$('meter'),c=m.getContext('2d'),pet=skin==='Pixie'
+  const w=pet?160:294,h=pet?144:46
   if(m.width!==w*2||m.height!==h*2){m.width=w*2;m.height=h*2}
   c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,w,h)
-  const ink=getComputedStyle($('display')).color
-  const active=(busy||now<until)&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  const ink=skin==='Vortex'?deckEl.style.getPropertyValue('--accent'):pet?'#1b2310':deckEl.style.getPropertyValue('--ink')
+  const active=(busy||(now||performance.now())<until)&&!matchMedia('(prefers-reduced-motion: reduce)').matches
   const t=active?now/180:0
   c.fillStyle=ink
   if(pet){
@@ -181,97 +204,90 @@ function draw(now=0){
     face.forEach((line,y)=>[...line].forEach((v,x)=>{if(v==='#'&&!(lift>6&&y===5))c.fillRect(16+x*8,18+y*8-lift,8,8)}))
     if(active){c.font='24px Arial';c.fillText('♥',135,25-lift)}
   } else {
-    function bars(){
-      const count=eyes?24:49
-      for(let i=0;i<count;i++){
-        const x=eyes?16+i*5:6*i,base=eyes?98+Math.min(i*4,23)+.42*i:44
-        const amp=(.65+.21*Math.sin(.32*i+t)+.13*Math.cos(.8*i-t))*(eyes?42-i*.97:43)
-        if(p.wave){
-          const half=amp*(.11+.34*Math.abs(Math.sin(.42*i+t)))
-          c.fillRect(x,base-(eyes?17:21)-half,4,2*half)
-        }else for(let j=0;j<amp;j+=4)c.fillRect(x,base-j,4,3)
-      }
+    if(skin==='Vortex'){
+      c.shadowColor=ink
+      c.shadowBlur=5
     }
-    if(!eyes)bars()
-    else for(let flip=0;flip<2;flip++){
-      c.save()
-      if(flip){c.translate(320,0);c.scale(-1,1)}
-      const lens=new Path2D('M10,67 L138,111 132,134 49,127 14,101 Z')
-      c.clip(lens)
-      c.fillStyle='#081120';c.fill(lens);c.fillStyle=ink
-      c.globalAlpha=.16;c.fill(lens);c.globalAlpha=1
-      c.lineWidth=2.5;c.strokeStyle=ink;c.stroke(lens)
-      c.shadowColor=ink;c.shadowBlur=7;bars();c.restore()
+    for(let i=0;i<49;i++){
+      const x=6*i,amp=(.65+.21*Math.sin(.32*i+t)+.13*Math.cos(.8*i-t))*43
+      if(p.wave){
+        const half=amp*(.11+.34*Math.abs(Math.sin(.42*i+t)))
+        c.fillRect(x,23-half,4,2*half)
+      }else for(let j=0;j<amp;j+=4)c.fillRect(x,44-j,4,3)
     }
   }
   if(now)frame=active?requestAnimationFrame(draw):0
 }
+function recentFile(parent,file){
+  const name=file.split(/[\\/]/).pop()
+  const club=wide
+  const row=club?element(parent,'div'):parent
+  const open=async reveal=>{
+    const error=await api.open(file,reveal)
+    if(error){label.textContent=error;label.title=error}
+  }
+  const label=button(row,name,()=>open(true))
+  label.className='recent'
+  label.title=file
+  if(!club)return
+  row.className='historyEntry'
+  // The filename still reveals the file. Keep only the two distinct actions
+  // in the keyboard order and give each its own accessible name.
+  label.tabIndex=-1
+  function action(title,reveal,path){
+    const control=button(row,'',()=>open(reveal))
+    control.className='historyAction'
+    control.title=title
+    control.ariaLabel=title+' — '+name
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg')
+    const shape=document.createElementNS(icon.namespaceURI,'path')
+    icon.setAttribute('viewBox','0 0 24 24')
+    icon.setAttribute('aria-hidden','true')
+    shape.setAttribute('d',path)
+    icon.append(shape)
+    control.append(icon)
+  }
+  action('Open file',false,'M6 4.5 19 12 6 19.5Z')
+  action('Show in Finder',true,$('folderIcon').querySelector('path').getAttribute('d'))
+}
 function menu(which){
   if(busy)return
+  clubDock.close()
+  if(which==='colors'&&wide){
+    if(page)menu('')
+    clubLights.toggle()
+    return
+  }
+  clubLights.close()
   page=which===page?'':which
   const a=$('left'),b=$('right')
   a.replaceChildren();b.replaceChildren()
   $('panels').hidden=$('title').hidden=!page
   form.hidden=!!page
   deckEl.classList.toggle('menu',!!page)
-  $('history').textContent=page?'←  BACK':'↶　HISTORY'
+  $('history').textContent=wide?(page?'←  Back':'History'):(page?'←  BACK':'↶　HISTORY')
   $('title').textContent={skins:'Choose a skin',colors:'Backlight',settings:'Settings',history:'Recent files'}[page]||''
   if(page==='skins'){
     function tile(parent,name){
-      const e=button(parent,labels[name]||name,()=>{
+      const e=button(parent,name,()=>{
         menu('');apply(name);folder($('folder').dataset.path);save()
       })
       e.dataset.skin=name
       const img=new Image(),mini=document.createElement('canvas')
-      const narrow=['Original','Tidal','Plum'].includes(name)
-      mini.width=narrow?736:1120;mini.height=narrow?504:540
       img.onload=()=>{
-        const ctx=mini.getContext('2d')
-        ctx.drawImage(img,0,0,mini.width,mini.height)
-        const color=p.colors[name]||defaults[name]
-        const box=(x,y,w,h,c=color,r=10)=>{
-          ctx.fillStyle=c
-          ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()
-        }
-        if(narrow){
-          box(122,68,492,137,color,32)
-          box(148,90,110,50,'#233036')
-          box(148,161,430,18,'#1d293e99')
-          for(let i=0;i<20;i++)box(290+i*14,132-i%6*7,10,10+i%6*7,'#222a37',1)
-          box(122,225,152,43);box(280,225,144,43,'#bec3d3')
-          box(447,225,164,43,'#a4b1ca')
-          box(122,296,118,40,'#152033');box(252,296,189,40,'#152033')
-          box(452,296,161,40,'#152033');box(122,362,490,40,'#152033')
-          box(208,411,320,53,color,24)
-        }else{
-          box(34,207,302,43);box(34,264,150,44)
-          box(187,264,149,44,'#bec4d3')
-          box(34,340,302,40,'#152033');box(784,207,302,41,'#152033')
-          box(784,279,302,40,'#152033');box(784,335,302,54,color,24)
-          if(name==='Pixie'){
-            box(431,132,258,236,color,120)
-            box(505,216,28,32,'#142418',1);box(585,216,28,32,'#142418',1)
-            box(542,262,38,14,'#142418',1)
-          }else if(name==='Ronin'){
-            ctx.fillStyle=color
-            ctx.fill(new Path2D('M410 199L538 243 532 266 449 259 414 233Z M710 199L582 243 588 266 671 259 706 233Z'))
-          }else{
-            for(let i=0;i<14;i++)box(436+i*18,256-i%5*10,14,28+i%5*10,color,2)
-          }
-        }
+        mini.width=img.naturalWidth;mini.height=img.naturalHeight
+        clubHead.preview(mini,img,p.colors[name]||defaults[name],name)
       }
-      img.src='assets/'+name+'.png'
+      img.src=skinRoot(name)+'preview.png'
       e.prepend(mini)
       e.classList.toggle('active',skin===name)
+      e.setAttribute('aria-pressed',String(skin===name))
     }
-    for(const name of ['Original','Plum','Pixie'])tile(a,name)
-    tile(b,'Tidal')
-    const both=element(b,'div')
-    both.className='variants'
-    tile(both,'Ronin');tile(both,'Visor');tile(b,'Vortex')
+    for(const name of ['Gundam','Pixie','Vortex'])tile(a,name)
+    for(const name of ['Tidal','Plum'])tile(b,name)
   }
   if(page==='colors'){
-    const choose=value=>{p.colors[skin]=value;palette(value);save();menu('')}
+    const choose=value=>{chooseColor(value);menu('')}
     for(const [name,value] of Object.entries(presets)){
       const chip=button(a,name,()=>choose(value))
       chip.className='swatch';chip.style.setProperty('--chip',value)
@@ -298,24 +314,18 @@ function menu(which){
       line.prepend(check)
     }
     element(a,'p','History stays on this Mac. Clearing it keeps the files.')
-    element(b,'h3','Dropwave 1.5.1')
+    element(b,'h3','Dropwave 1.6.0')
     element(b,'p','On first use, Dropwave downloads and verifies yt-dlp, FFmpeg and Deno from GitHub.')
     button(b,ready?'Check tools':'Set up tools',()=>{menu('');begin(true)})
   }
   if(page==='history'){
-    element(a,'p','Click a recent download to show it in Finder.')
+    element(a,'p',wide?'Open a file or show it in Finder.':'Click a recent download to show it in Finder.')
     button(a,'Open save folder',()=>api.open(null))
     button(a,'Clear history',async()=>{await api.history(true);b.replaceChildren();element(b,'p','No recent files.')})
     const scroll=element(b,'div');scroll.className='scroll'
     api.history(false).then(files=>{
       if(!files.length)element(scroll,'p','No recent files.')
-      for(const file of files){
-        const item=button(scroll,file.split(/[\\/]/).pop(),async()=>{
-          const error=await api.open(file,true)
-          if(error)item.textContent=error
-        })
-        item.className='recent';item.title=file
-      }
+      for(const file of files)recentFile(scroll,file)
     })
   }
 }

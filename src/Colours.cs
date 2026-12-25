@@ -74,7 +74,13 @@ namespace Dropwave
             }
             r["Lens"] = Gloss(0,1, .09,4, .46,3, .52,2, .82,3, 1,1);
             r["Glass"] = Gloss(0,1, .14,3, .4,4, .70,3, .92,2, 1,1);
-            if (Window!=null && IsRonin) BuildOptics();
+            if (Window!=null && IsWide) SetClubLights(exact);
+            if (Window!=null && !IsWide)
+            {
+                var glass=(Border)Get<Grid>("Screen").Children[0];
+                glass.Opacity=dark ? .94 : name==(prefs.Housing=="Tidal" ? "Ice" : "Lime") ? .17 : .62;
+            }
+
         }
 
         double hue, saturation, brightness;
@@ -135,6 +141,7 @@ namespace Dropwave
             SetPalette(value);
             prefs.Backlights[prefs.Housing] = value;
             prefs.Save(prefsPath);
+            if(IsWide) { CloseLights(true); return; }
             Page("Form");
             Button("Colours").Focus();
         }

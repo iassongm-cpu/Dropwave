@@ -1,18 +1,26 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Dropwave</title>
 <link rel="stylesheet" href="skin.css">
+<link rel="stylesheet" href="softclub.css">
 <body>
 <main id="deck" hidden>
-  <img id="shell" src="assets/Ronin.png" alt="">
+  <img id="shell" src="assets/SoftClub/plate.png" alt="">
+  <canvas id="head" aria-hidden="true"></canvas>
+  <div id="surface">
+  <div id="club" aria-hidden="true">
+    <div id="clubLogo">DROPWAVE</div>
+    <svg id="clockIcon" viewBox="0 0 24 24"><path d="M2 5l2 6 6-2M4 10a9 9 0 1 1 2 9M13 7v5l4 2"/></svg>
+  </div>
   <svg id="wordmark" viewBox="0 0 205 21" aria-label="Dropwave"><path transform="skewX(-12) translate(3 0)" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="square"
    d="M5,4 H18 Q23,4 23,10.5 Q23,17 18,17 H5 V9 M30,17 V4 H44 Q48,4 48,7.4 Q48,11 44,11 H36 L47,17 M59,4 H68 Q73,4 73,10.5 Q73,17 68,17 H59 Q54,17 54,10.5 Q54,4 59,4 Z M80,17 V4 H94 Q98,4 98,7.7 Q98,11.5 94,11.5 H86 M104,4 L108,17 H111 L116,6 L121,17 H124 L128,4 M132,17 L141,4 H144 L153,17 M139,13 H149 M155,4 L163,17 H166 L175,4 M200,4 H182 V17 H200 M189,10.5 H199"/></svg>
   <div id="appearance">
     <button id="colors" title="Backlight colour (⌘B)" aria-label="Backlight colour"></button>
     <button id="skins" title="Skins (⌘K)" aria-label="Skins"><svg viewBox="0 0 20 20"><path d="M1 6 10 1.5 19 6 10 10.5Z M1.5 10 10 14.3 18.5 10 M1.5 14 10 18.3 18.5 14"/></svg></button>
   </div>
+  <div id="clubLights" role="menu" aria-label="Light colour" inert></div>
   <button id="min" title="Minimise" aria-label="Minimise">−</button><button id="close" title="Close" aria-label="Close">×</button>
   <div id="glass"></div>
   <button id="display" title="Switch visualiser">
@@ -25,11 +33,30 @@
     <div id="switch"><button id="audio"><svg viewBox="0 0 24 24"><path d="M8 18V6L21 3V15M8 10L21 7"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg>AUDIO</button><button id="video"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9L15 12 10 15Z"/></svg>VIDEO</button></div>
     <label id="formatBox">FORMAT<select id="format"></select></label>
     <label id="qualityBox">QUALITY<select id="quality"></select></label>
+    <div class="clubDock" id="outputDock">
+      <div class="dockBar">
+        <button id="formatTab" aria-haspopup="listbox" aria-controls="dockOptions" aria-expanded="false" title="Format">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 0v6h6M8 15v1m4-4v7m4-5v3"/></svg>
+          <span></span>
+        </button>
+        <button id="qualityTab" aria-haspopup="listbox" aria-controls="dockOptions" aria-expanded="false" title="Quality">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+          <span></span>
+        </button>
+      </div>
+      <div id="dockOptions" role="listbox" tabindex="-1" inert></div>
+    </div>
     <label id="lengthBox"><span>LENGTH <output id="duration"></output></span><select id="length"><option>Full length</option><option>Custom clip</option></select></label>
+    <div class="clubDock" id="lengthDock" role="radiogroup" aria-label="Length">
+      <div class="dockBar">
+        <button role="radio" aria-checked="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.75 2.5"/></svg>Full length</button>
+        <button role="radio" aria-checked="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3.5"/><circle cx="6" cy="18" r="3.5"/><path d="M8.5 8.5 21 21M8.5 15.5l4-4M15 9l6-6"/></svg>Custom clip</button>
+      </div>
+    </div>
     <div id="times"><input id="start" aria-label="Clip start" placeholder="00:00" maxlength="14">→<input id="end" aria-label="Clip end" placeholder="--:--" maxlength="14"></div>
-    <div id="folderBox"><label>SAVE TO</label><div id="destination"><button id="folder"></button><button id="change">CHANGE</button></div></div>
+    <div id="folderBox"><label>SAVE TO</label><div id="destination"><svg id="folderIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20"/></svg><button id="folder"></button><button id="change">CHANGE</button></div></div>
     <div id="actions">
-      <button id="download"></button>
+      <button id="download"><svg id="saveIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v13M5 9l7 7 7-7M3 16v5h18v-5"/></svg><span id="downloadLabel"></span></button>
       <div id="feedback" hidden><div id="message" role="status"></div><progress id="progress" max="100"></progress><div id="choices"></div></div>
     </div>
     <button id="settings" aria-label="Settings" title="Settings">⚙</button>
@@ -37,6 +64,8 @@
   <button id="history">↶　HISTORY</button>
   <div id="title" hidden></div>
   <section id="panels" hidden><div id="left"></div><div id="right"></div></section>
+  </div>
 </main>
+<script src="softclub.js"></script>
 <script src="ui.js"></script>
 </body></html>

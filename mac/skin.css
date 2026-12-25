@@ -9,7 +9,7 @@ html,body { margin:0;overflow:hidden;width:100%;height:100%;color:var(--plate);f
   --led:700 14px Menlo,Consolas,monospace;
   width:736px;height:504px;position:relative;transform-origin:top left;-webkit-app-region:drag;color:var(--plate)
 }
-#deck.wide { width:1120px;height:540px }
+#deck.wide { width:1360px;height:600px }
 #deck.Tidal { --chrome:linear-gradient(#90bdf2,#fff 26%,#bde4ff 46%,#90b7e6 68%,#f4fdff 90%,#5b96cf);--logo:#e3f8ff;--metal-text:#10284e;--plate:#142d58 }
 #deck.Plum { --chrome:linear-gradient(#73628f,#493d60,#221837 54%,#524268,#291a42);--plate:#fff7b4;--metal-text:#fff9c7;--engrave:#20122c;--socket:linear-gradient(#1f1037,#362552) }
 #deck.Vortex { --chrome:linear-gradient(#898a90,#3b3b41,#16161a 47%,#4f4f51);--plate:#fff3eb;--metal-text:#fff5ee;--engrave:black }
@@ -93,52 +93,26 @@ label:has(select)::before {content:"";position:absolute;bottom:15px;right:13px;b
 #choices { display:flex;gap:4px;flex-wrap:wrap;max-width:50%;justify-content:end }
 #choices button {font:bold 11px Arial;height:24px;padding:0 7px}
 progress {width:24%;accent-color:var(--accent)}
-.wide #appearance {left:35px;top:134px}
-.wide #wordmark {left:145px;top:140px}
-.wide #min,.wide #close {top:136px}
-.wide #min {left:1014px}
-.wide #close {left:1051px}
-.wide #mediaLabel {display:block;left:34px;top:190px}
-.wide #url {left:34px;top:207px;width:302px;height:43px;background:var(--glass)}
-.wide #switch {left:34px;top:264px}
-.wide #formatBox {left:34px;top:322px;width:110px}
-.wide #qualityBox {left:153px;top:322px;width:183px}
-.wide #history {left:784px;top:132px;height:37px}
-.wide #settings {left:908px;top:132px;width:41px;height:37px}
-.wide #lengthBox {left:784px;top:190px;width:302px}
-.wide.clip #lengthBox {top:176px;display:flex;align-items:center;justify-content:space-between}
-.wide.clip #lengthBox span {flex:1}
-.wide.clip #length {width:161px}
-.wide #folderBox {left:784px;top:261px;width:302px}
-.wide.clip #folderBox {top:267px}
-.wide #times {left:787px;top:219px;background:var(--glass);border-radius:10px}
-.wide #actions {left:784px;top:330px;width:302px;height:66px}
-.wide #download {width:300px}
 .wide #glass,.wide #mode,.wide #bitrate {display:none}
-.wide #display {top:210px;left:411px;width:298px;height:114px;color:var(--light)}
+.wide #display {top:227px;left:531px;width:298px;height:114px;color:var(--light);font:bold 14px Menlo,Consolas,monospace}
 .wide #readout {top:2px;left:15px;font-size:25px;width:auto;letter-spacing:1px}
 .wide #status {left:0;top:auto;bottom:4px;width:100%;text-align:center}
 .wide #meter {left:2px;top:35px;width:294px;height:46px}
-.Visor #bitrate,.Vortex #bitrate {display:block;top:10px;left:88px;width:126px}
-.Visor #mode,.Vortex #mode {display:block;top:10px;left:auto;right:12px;color:#081214;background:var(--light)}
-.Vortex #display {top:197px}
-.Ronin #display {left:400px;top:132px;width:320px;height:150px}
-.Ronin #meter {top:0;left:0;width:320px;height:150px}
-.Ronin #readout {left:70px;top:13px;font-size:16px;width:52px;border-right:1px solid;letter-spacing:0}
-.Ronin #status {top:15px;left:125px;width:121px;font-size:12px}
-.Pixie #display {left:431px;top:132px;width:258px;height:236px;color:var(--ink);background:var(--glass);border-radius:50%;box-shadow:inset 0 0 18px #0a161654}
+.Vortex #bitrate {display:block;top:10px;left:88px;width:126px}
+.Vortex #mode {display:block;top:10px;left:auto;right:12px;color:#081214;background:var(--light)}
+.Pixie #display {left:551px;top:166px;width:258px;height:236px;color:#15200f;border-radius:21px}
 .Pixie #meter {left:49px;top:46px;width:160px;height:144px}
-.Pixie #readout,.Pixie #status {left:0;width:100%;font-size:19px;top:18px}
+.Pixie #readout,.Pixie #status {left:0;width:100%;font-size:19px;top:25px}
 .Pixie #status {top:auto;bottom:23px;font-size:16px}
 #title {left:147px;top:160px;font-size:19px;color:var(--ink)}
 .menu:not(.wide) #history {left:480px;top:153px;height:38px}
 .wide.menu #wordmark {display:none}
-.wide #title {left:119px;top:140px;color:var(--plate)}
+.wide #title {color:var(--plate)}
 #panels {left:122px;top:225px;width:492px;height:240px;display:flex;justify-content:space-between;gap:0}
 #panels>div {width:50%;background:#151925;padding:6px;display:flex;flex-direction:column;gap:6px;border-radius:13px 0 0 13px}
 #panels #right {border-radius:0 13px 13px 0}
-.wide #panels {left:34px;top:180px;width:1052px;height:220px;pointer-events:none}
-.wide #panels>div {width:302px;border-radius:13px;pointer-events:auto}
+.wide #panels {pointer-events:none}
+.wide #panels>div {pointer-events:auto}
 #panels button {font:bold 13px Arial;flex:1;min-width:0;border-radius:12px;gap:4px}
 #panels canvas {width:105px;height:53px;object-fit:contain}
 .variants {display:flex;flex:1;gap:5px}
@@ -154,3 +128,38 @@ progress {width:24%;accent-color:var(--accent)}
 #panels .swatch {border-left:38px solid var(--chip)}
 #panels .scroll {overflow:auto;display:flex;flex-direction:column;gap:6px;flex:1}
 #panels p {margin:9px;color:#edf2f5;font:14px/1.35 Arial}
+/* The compact decks have moulded caps and a physical LCD beneath the print. */
+#deck:not(.wide) #glass {
+  background:repeating-linear-gradient(0deg,#00000008 0 1px,transparent 1px 3px);
+  box-shadow:none;pointer-events:none
+}
+#deck.tinted:not(.wide) #glass {background:var(--glass);box-shadow:inset 0 0 19px #0006;opacity:.94}
+#deck:not(.wide) #switch { left:124px;top:226px;width:298px;height:42px;gap:10px }
+#deck:not(.wide) #switch::before {
+  content:"";position:absolute;left:-6px;top:-6px;width:310px;height:54px;
+  pointer-events:none;background:var(--video) center/100% 100% no-repeat;
+  opacity:0;transition:opacity 110ms
+}
+#deck:not(.wide) #switch:has(#video.active)::before {opacity:1}
+#deck:not(.wide) #switch button {position:relative;min-width:0}
+#deck:not(.wide):not(.menu) #history {left:447px;top:226px;width:114px;height:42px}
+#deck:not(.wide) #settings {left:569.5px;top:225.5px;width:43px;height:43px}
+#deck:not(.wide) #actions {top:407px}
+#deck:not(.wide) #download {width:318px;height:50px}
+#deck:not(.wide) :is(#audio,#video,#settings,#download),
+#deck:not(.wide):not(.menu) #history {
+  border:none;box-shadow:none;background:none;border-radius:25px;
+  padding:0 0 2px;color:var(--metal-text);text-shadow:0 1px #ffffff42;letter-spacing:.25px;
+  transition:transform 100ms,text-shadow 120ms
+}
+#deck.Plum :is(#audio,#video,#settings,#download),#deck.Plum:not(.menu) #history {text-shadow:0 1px 2px #190526}
+#deck.Plum :is(#audio.active,#video.active,#download) {color:#261730;text-shadow:0 1px #fff6}
+#deck:not(.wide) :is(#audio,#video,#settings,#download):hover,#deck:not(.wide):not(.menu) #history:hover {transform:translateY(-1px)}
+#deck:not(.wide) :is(#audio,#video,#settings,#download):active,#deck:not(.wide):not(.menu) #history:active {transform:translateY(1px);background:#1019391f}
+#deck:not(.wide) #panels [data-skin] {justify-content:start;padding-left:22px;gap:14px}
+#deck:not(.wide) #right [data-skin] canvas {height:76px}
+#deck.Tidal {--video:url("assets/Series/Tidal/video.png")}
+#deck.Plum {--video:url("assets/Series/Plum/video.png")}
+#deck.Pixie {--video:url("assets/Series/Pixie/video.png")}
+#deck.Vortex {--video:url("assets/Series/Vortex/video.png")}
+#deck.Gundam {--video:url("assets/SoftClub/video.png")}

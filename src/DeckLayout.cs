@@ -7,7 +7,7 @@ namespace Dropwave
 {
     public sealed partial class MainView
     {
-        bool IsRonin => prefs.Housing is "Ronin" or "Pixie" or "Visor" or "Vortex";
+        bool IsWide => prefs.Housing is "Gundam" or "Pixie" or "Vortex";
 
         void Place(string name, double x,double y,double w=double.NaN,double h=double.NaN)
         {
@@ -20,14 +20,15 @@ namespace Dropwave
 
         void FitCase()
         {
-            bool wide=IsRonin;
-            double width=wide ? 1120 : 736, height=wide ? 540 : 504;
+            bool wide=IsWide;
+            double width=wide ? 1360 : 736, height=wide ? 600 : 504;
+            ClearClubLayout();
             var area=SystemParameters.WorkArea;
             double scale=Math.Min(1,Math.Min((area.Width-10)/width,(area.Height-10)/height));
             // Keep the player centred where it was dragged as the side controls unfold.
             double left=Window.Left+(Window.Width-width*scale)/2;
             double top=Window.Top+(Window.Height-height*scale)/2;
-            foreach(var name in new[]{"Shell","Deck","Housing","Form","Inputs"})
+            foreach(var name in new[]{"Shell","Deck","SoftModel","Housing","Form","Inputs"})
             {
                 Element(name).Width=width;
                 Element(name).Height=height;
@@ -46,36 +47,20 @@ namespace Dropwave
             }
             Show("Screen",!wide);
             Show("Display",!wide);
-            Show("Visor",prefs.Housing=="Ronin");
-            Show("GlassDisplay",prefs.Housing is "Visor" or "Vortex");
-            Place("GlassDisplay",411,prefs.Housing=="Vortex"?197:210,298,114);
+            Show("GlassDisplay",prefs.Housing=="Vortex");
+            Place("GlassDisplay",531,227,298,114);
             Show("PetDisplay",prefs.Housing=="Pixie");
-            Show("MediaLabel",wide);
+            Place("PetDisplay",551,166,258,236);
+            Show("MediaLabel",false);
             Show("ClipGlass",wide);
-            Show("Pipes",prefs.Housing=="Original");
+            Show("Pipes",false);
             Label("Hint").Text=wide ? "Paste a media link" : "Paste a YouTube or other media link";
             var url=Get<Border>("UrlBox");
             if(wide) url.SetResourceReference(Border.BackgroundProperty,"Glass");
             else url.Background=SkinArt.Paint("#18FFFFFF");
             // The same controls and event handlers move between the compact deck
             // and the two side panels. Switching never recreates a text field.
-            if(wide)
-            {
-                Place("Personalise",35,134);
-                Place("Wordmark",145,140,185,20);
-                Place("Minimize",1014,136,34,29);
-                Place("Close",1051,136,34,29);
-                Place("UrlBox",34,207,302,43);
-                Place("ModeRow",34,264,302,44);
-                Place("FormatBox",34,322,110);
-                Place("QualityBox",153,322,183);
-                Place("Settings",908,132,41,37);
-                Place("FolderBox",784,261,302);
-                Place("Download",784,335,302,54);
-                Place("ClipPanel",787,219,295,44);
-                foreach(var name in new[]{"Busy","Result","Error"}) Place(name,784,330,302,66);
-            }
-            else
+            if(!wide)
             {
                 Place("Personalise",120,20);
                 Place("Wordmark",275,23,186,20);
@@ -96,6 +81,7 @@ namespace Dropwave
             Label("Detail").FontSize=wide ? 11 : 12;
             Label("Stage").FontSize=wide ? 12 : 13;
             Label("Location").FontSize=wide ? 13 : 15;
+            if(wide) FitClub(); else FitPocket();
             SetFolder();
             ArrangeClip(wide && length!=null && IsClip && activeState!="Busy");
             ArrangeMenu(false);
@@ -110,47 +96,34 @@ namespace Dropwave
             heading.VerticalAlignment=VerticalAlignment.Center;
             heading.Margin=compact ? new Thickness(5,0,6,0) : new Thickness(5,0,5,3);
             Element("Length").Width=compact ? 161 : double.NaN;
-            if(IsRonin)
-            {
-                Place("LengthBox",784,compact ? 176 : 190,302);
-                Place("FolderBox",784,compact ? 267 : 261,302);
-            }
+            if(IsWide) ArrangeClubClip(compact);
             else Place("LengthBox",452,278,161);
         }
 
         void ArrangeMenu(bool open)
         {
-            bool wide=IsRonin;
+            bool wide=IsWide;
             Show("MenuBed",open);
             Show("WingBed",open&&wide);
             Show("Wordmark",!wide||!open);
-            if (wide)
-            {
-                Place("PageTitle",116,139,222);
-                Place("History",784,132,117,37);
-            }
-            else
+            if (!wide)
             {
                 Place("PageTitle",148,158);
                 Place("History",open ? 480 : 446, open ? 153 : 225,117,open ? 38 : 44);
+                Button("History").SetResourceReference(Control.ForegroundProperty,open ? "Ink" : "KeyText");
             }
             Label("PageTitle").SetResourceReference(TextBlock.ForegroundProperty,wide?"PlateText":"Ink");
+            if(IsWide) { ArrangeClubMenu(open); return; }
+            Place("WingBed",784,180,302,220);
             if(!open) return;
             Place("MenuBed",wide ? 34 : 122,wide ? 180 : 225,wide ? 302 : 492,wide ? 220 : 240);
             foreach(var name in new[]{"Gallery","ColourMenu","Options","Recents"})
                 Place(name,wide ? 34 : 122,wide ? 180 : 225,wide ? 1052 : 492,wide ? 220 : 240);
             if(Element("Gallery").Visibility==Visibility.Visible)
             {
-                for(int i=0;i<cases.Length;i++)
-                {
-                    bool variant=cases[i] is "Ronin" or "Visor";
-                    int slot=cases[i]=="Visor"?3:i;
-                    double w=wide?292:240;
-                    double x=(wide?5:6)+(wide?750:240)*(slot%2);
-                    double y=4+(wide?70:77)*(slot/2);
-                    if(variant) w/=2;
-                    Place("Skin"+cases[i],x+(cases[i]=="Visor"?w:0),y,w,wide?70:77);
-                }
+                Place("Skin"+cases[0],6,2,480,77);
+                for(int i=1;i<cases.Length;i++)
+                    Place("Skin"+cases[i],6+240*((i-1)%2),79+77*((i-1)/2),240,77);
             }
             Place("Mixer",wide ? 17 : 18,wide ? 16 : 25,wide ? 268 : 252,188);
             Place("ColourValues",wide ? 784 : 286,wide ? 13 : 23,wide ? 234 : 190);

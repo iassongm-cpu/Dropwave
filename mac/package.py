@@ -25,7 +25,7 @@ SHA = {
     'x64': '437f2d5572d70ba33109620f246045075849a2042bc2f3c487cf04adb1f5752f',
 }
 SOURCES = ['main.cjs', 'preload.cjs', 'index.html', 'media.cjs', 'tools.cjs',
-           'ui.js', 'skin.css', 'package.json']
+           'ui.js', 'skin.css', 'softclub.js', 'softclub.css', 'package.json']
 
 
 def runtime(arch):
@@ -92,7 +92,16 @@ def make_zip(arch, signer):
     files.mkdir()
     for source in SOURCES:
         shutil.copyfile(MAC/source, files/source)
-    shutil.copytree(MAC/'assets', files/'assets')
+    # Package the five live assemblies, leaving legacy flat artwork out of the bundle.
+    (files/'assets').mkdir()
+    shutil.copyfile(MAC/'assets/icon.png', files/'assets/icon.png')
+    shutil.copytree(MAC/'assets/SoftClub', files/'assets/SoftClub')
+    for skin in ('Tidal','Plum','Pixie','Vortex'):
+        target = files/'assets/Series'/skin
+        target.mkdir(parents=True)
+        for asset in ('plate.png','preview.png','video.png','body.bin'):
+            shutil.copyfile(MAC/'assets/Series'/skin/asset, target/asset)
+    shutil.copyfile(MAC/'assets/Series/Pixie/body-atlas.png', files/'assets/Series/Pixie/body-atlas.png')
     if sys.platform == 'darwin':
         for rel,data in links.items():
             (app/rel).symlink_to(data.decode())

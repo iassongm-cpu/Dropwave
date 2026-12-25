@@ -13,19 +13,29 @@ if(testing)require('./smoke.cjs').configure(setup,profile)
 let win, prefs={}, tools, task, lookup
 try { prefs=JSON.parse(fs.readFileSync(config,'utf8')) || {} } catch {}
 if(!Array.isArray(prefs.history)) prefs.history=[]
+const skins=['Gundam','Pixie','Vortex','Tidal','Plum']
+if(!skins.includes(prefs.skin)){
+  prefs.skin='Gundam'
+  prefs.colors={...prefs.colors}
+  if(!prefs.colors.Gundam&&prefs.colors.SoftClub)prefs.colors.Gundam=prefs.colors.SoftClub
+  for(const key of Object.keys(prefs.colors))if(!skins.includes(key))delete prefs.colors[key]
+  if(fs.existsSync(config))save()
+}
 function save(){
   fs.mkdirSync(profile,{recursive:true})
   fs.writeFileSync(config+'.tmp',JSON.stringify(prefs),{mode:0o600})
   fs.renameSync(config+'.tmp',config)
 }
+let pointerTimer
 function fit(wide){
   const box=win.getBounds(), area=screen.getDisplayMatching(box).workArea
-  const w=wide?1120:736,h=wide?540:504
+  const w=wide?1360:736,h=wide?600:504
   const scale=Math.min(1,(area.width-4)/w,(area.height-4)/h)
   const width=Math.floor(w*scale),height=Math.floor(h*scale)
   const x=Math.max(area.x,Math.min(area.x+area.width-width,Math.round(box.x+(box.width-width)/2)))
   const y=Math.max(area.y,Math.min(area.y+area.height-height,Math.round(box.y+(box.height-height)/2)))
   win.setBounds({x,y,width,height})
+  clearInterval(pointerTimer)
 }
 const send=(name,value)=>{if(win&&!win.isDestroyed())win.webContents.send(name,value)}
 function handle(name,action){
@@ -51,6 +61,23 @@ async function prepare(signal){
 }
 handle('state',()=>({prefs,folder:folder(),ready:!!tools}))
 handle('fit',wide=>fit(wide))
+// Use a single native coordinate source across draggable and transparent areas.
+// Only send positions outside the window. All positions inside have the same pose.
+handle('track',enabled=>{
+  clearInterval(pointerTimer)
+  if(!enabled)return
+  let lastX,lastY
+  pointerTimer=setInterval(()=>{
+    if(!win.isVisible()||win.isMinimized())return
+    const bounds=win.getContentBounds(), cursor=screen.getCursorScreenPoint()
+    const x=cursor.x-bounds.x,y=cursor.y-bounds.y
+    const inside=x>=0&&x<bounds.width&&y>=0&&y<bounds.height
+    if(inside?lastX===null:x===lastX&&y===lastY)return
+    lastX=inside?null:x
+    lastY=inside?null:y
+    send('pointer',inside?null:{x,y})
+  },16)
+})
 handle('paste',()=>clipboard.readText())
 handle('save',values=>{
   for(const key of ['skin','colors','video','formats','quality','wave','reveal','remember']){
@@ -114,7 +141,7 @@ function menu(){
 function boot(){
   session.defaultSession.setPermissionRequestHandler((wc,p,callback)=>callback(false))
   menu()
-  win=new BrowserWindow({width:1120,height:540,show:false,frame:false,transparent:true,hasShadow:false,
+  win=new BrowserWindow({width:1360,height:600,show:false,frame:false,transparent:true,hasShadow:false,
     resizable:false,fullscreenable:false,maximizable:false,backgroundColor:'#00000000',title:'Dropwave',
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,devTools:false}})
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
@@ -132,6 +159,7 @@ function boot(){
     lookup?.abort()
   })
   win.once('ready-to-show',()=>{if(!testing)win.show()})
+  win.once('closed',()=>clearInterval(pointerTimer))
   win.loadFile(root)
   if(testing) require('./smoke.cjs')(win).then(()=>app.exit(0),err=>{console.error(err);app.exit(1)})
 }

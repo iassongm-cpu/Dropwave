@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <SolidColorBrush x:Key="Text" Color="#F3F6F9"/>
     <SolidColorBrush x:Key="Muted" Color="#CDD5DD"/>
@@ -269,4 +269,245 @@
             </ControlTemplate>
         </Setter.Value></Setter>
     </Style>
+    <!-- WPF displays this adorner during keyboard navigation only. -->
+    <Style x:Key="ClubNav" TargetType="Control">
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="Control">
+                <Border IsHitTestVisible="False" VerticalAlignment="Bottom" Margin="0,0,0,-2"
+                        HorizontalAlignment="Center" Height="4" Width="18" CornerRadius="2"
+                        Background="#EDFFFF" BorderThickness="1" BorderBrush="#172130"/>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <!-- The deck texture supplies the black glass. These layers only add
+         the edge and reflected light, so scanlines continue under each field. -->
+    <LinearGradientBrush x:Key="DockRim" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#79F5FFFF" Offset="0"/>
+        <GradientStop Color="#3DE6F7FF" Offset=".2"/>
+        <GradientStop Color="#21D9F5FA" Offset=".75"/>
+        <GradientStop Color="#42DEEFF7" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="DockGlass" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#2DF5FFFF" Offset="0"/>
+        <GradientStop Color="#19EFFAFF" Offset=".11"/>
+        <GradientStop Color="#10EFFAFF" Offset=".46"/>
+        <GradientStop Color="#09DEF0FF" Offset=".74"/>
+        <GradientStop Color="#15DDEFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <ControlTemplate x:Key="ClubTime" TargetType="TextBox">
+        <Border Background="{StaticResource DockGlass}" BorderThickness="1" BorderBrush="{StaticResource DockRim}" CornerRadius="10">
+            <Grid Margin="4,0">
+                <TextBlock Name="Placeholder" Text="{TemplateBinding Tag}" Foreground="#BDCCDF"
+                           Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="Text" Value=""><Setter TargetName="Placeholder" Property="Visibility" Value="Visible"/></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style x:Key="DockCase" TargetType="Border">
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{StaticResource DockRim}"/>
+        <Setter Property="Background" Value="{StaticResource DockGlass}"/>
+    </Style>
+    <Style x:Key="DockPill" TargetType="Border">
+        <Setter Property="CornerRadius" Value="11"/>
+        <Setter Property="Background"><Setter.Value>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#E4E4E8" Offset="0"/>
+                <GradientStop Color="White" Offset=".095"/>
+                <GradientStop Color="White" Offset=".77"/>
+                <GradientStop Color="#EEEEF0" Offset=".91"/>
+                <GradientStop Color="#B8BAC2" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter.Value></Setter>
+        <Setter Property="BorderThickness" Value=".75"/>
+        <Setter Property="BorderBrush" Value="#C0E3E4ED"/>
+        <Setter Property="Effect"><Setter.Value>
+            <DropShadowEffect BlurRadius="7" ShadowDepth="2" Direction="270" Color="#00020F" Opacity=".55"/>
+        </Setter.Value></Setter>
+    </Style>
+    <LinearGradientBrush x:Key="DockHover" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#52FFFFFF" Offset="0"/>
+        <GradientStop Color="#22FFFFFF" Offset=".23"/>
+        <GradientStop Color="#12FFFFFF" Offset=".73"/>
+        <GradientStop Color="#1AC1DBFF" Offset="1"/>
+    </LinearGradientBrush>
+    <ControlTemplate x:Key="DockRow" TargetType="Button">
+        <ContentPresenter Name="Surface" HorizontalAlignment="Stretch"/>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".77"/></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <ControlTemplate x:Key="DockAction" TargetType="Button">
+        <Grid Background="Transparent" RenderTransformOrigin=".5,.5">
+            <Border Name="Bed" CornerRadius="10" Style="{StaticResource DockPill}"/>
+            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bed" Property="BorderBrush" Value="White"/>
+                <Setter Property="Foreground" Value="#354CA5"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bed" Property="Background" Value="#D1D5DE"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bed" Property="Opacity" Value=".64"/></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Geometry x:Key="DockFile">M11,2 H5 A2,2 0 0 0 3,4 V16 A2,2 0 0 0 5,18 H15 A2,2 0 0 0 17,16 V8 Z M11,2 V8 H17 M7,11 H13 M7,14 H11</Geometry>
+    <Geometry x:Key="DockSliders">M2,6 H5 M10,6 H18 M2,14 H10 M15,14 H18 M5,6 A2.5,2.5 0 1 1 10,6 A2.5,2.5 0 1 1 5,6 M10,14 A2.5,2.5 0 1 1 15,14 A2.5,2.5 0 1 1 10,14</Geometry>
+    <DataTemplate x:Key="PickerLabel">
+        <StackPanel Name="Label" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    IsHitTestVisible="False" TextElement.Foreground="#F0F1F6">
+            <Path Name="Mark" Style="{StaticResource Icon}" StrokeThickness="1.55" Data="{StaticResource DockFile}"/>
+            <Viewbox Margin="7,0,8,0" MaxWidth="95" MaxHeight="25" StretchDirection="DownOnly">
+                <TextBlock Text="{Binding SelectedItem,RelativeSource={RelativeSource AncestorType=ComboBox}}"/>
+            </Viewbox>
+            <Path Name="Caret" Data="M1,1 L5.3,5.3 9.6,1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  StrokeLineJoin="Round" StrokeThickness="1.7" Stroke="{Binding Path=(TextElement.Foreground),RelativeSource={RelativeSource Self}}"
+                  Opacity=".86" VerticalAlignment="Center" RenderTransformOrigin=".5,.5"/>
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Name,RelativeSource={RelativeSource AncestorType=ComboBox}}" Value="Quality">
+                <Setter TargetName="Mark" Property="Data" Value="{StaticResource DockSliders}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="Selected">
+                <Setter TargetName="Label" Property="TextElement.Foreground" Value="#171821"/>
+                <Setter TargetName="Mark" Property="Stroke" Value="#087AB4"/>
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding}" Value="Selected"/>
+                    <Condition Binding="{Binding Name,RelativeSource={RelativeSource AncestorType=ComboBox}}" Value="Quality"/>
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="Mark" Property="Stroke" Value="#7242BA"/>
+            </MultiDataTrigger>
+            <DataTrigger Binding="{Binding IsEnabled,RelativeSource={RelativeSource AncestorType=ComboBox}}" Value="False">
+                <Setter TargetName="Caret" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="Label" Property="Opacity" Value=".76"/>
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+    <ControlTemplate x:Key="ClubCombo" TargetType="ComboBox">
+        <Grid Background="Transparent">
+            <Border x:Name="Sheen" Background="{StaticResource DockHover}" CornerRadius="11" Opacity="0"/>
+            <ContentPresenter Name="IdleLabel" Content="Idle" ContentTemplate="{StaticResource PickerLabel}" IsHitTestVisible="False"/>
+            <ContentPresenter Name="InkLabel" Content="Selected" ContentTemplate="{StaticResource PickerLabel}" IsHitTestVisible="False" Opacity="0"/>
+        </Grid>
+    </ControlTemplate>
+    <!-- Two impressions of the same lettering. The white slider reveals
+         dark ink only where it actually passes underneath a letter. -->
+    <DataTemplate x:Key="DurationTabs">
+        <UniformGrid Rows="1" Columns="2">
+                <Border x:Name="Full" CornerRadius="11" Background="Transparent" Margin="0,0,2,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="#E5E5EB">
+                        <Path Style="{StaticResource Icon}" Name="Dial" Stroke="#F3F4FC" StrokeThickness="1.7" Data="M2,10 A8,8 0 1 1 18,10 A8,8 0 1 1 2,10 M10,5.5 V10 L13,11.8"/>
+                        <TextBlock Name="FullText" Text="Full length" Margin="7,0,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="Clip" CornerRadius="11" Background="Transparent" Margin="2,0,0,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="#E5E5EB">
+                        <Path Style="{StaticResource Icon}" Name="Scissors" Stroke="#F3F4FC" StrokeThickness="1.6" Data="M2,5 A3,3 0 1 1 8,5 A3,3 0 1 1 2,5 M2,15 A3,3 0 1 1 8,15 A3,3 0 1 1 2,15 M7,7 L17.5,17 M7,13 L17.5,3"/>
+                        <TextBlock Name="ClipText" Text="Custom clip" Margin="7,0,0,0"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding}" Value="Selected">
+                <Setter TargetName="Dial" Property="Stroke" Value="#008772"/>
+                <Setter TargetName="Scissors" Property="Stroke" Value="#7951C6"/>
+                <Setter TargetName="FullText" Property="Foreground" Value="#161822"/>
+                <Setter TargetName="ClipText" Property="Foreground" Value="#161822"/>
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+    <ControlTemplate x:Key="DockLength" TargetType="ComboBox">
+        <Grid Background="Transparent">
+            <Border Style="{StaticResource DockCase}"/>
+            <Grid Margin="8,9,8,8">
+                <UniformGrid Rows="1" Columns="2">
+                    <UniformGrid.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="11"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Style.Triggers><Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{StaticResource DockHover}"/>
+                            </Trigger></Style.Triggers>
+                        </Style>
+                    </UniformGrid.Resources>
+                    <Border Margin="0,0,2,0"/><Border Margin="2,0,0,0"/>
+                </UniformGrid>
+                <ContentPresenter Content="Idle" ContentTemplate="{StaticResource DurationTabs}" IsHitTestVisible="False"/>
+                <Border Name="Switch" Style="{StaticResource DockPill}" Width="149" HorizontalAlignment="Left" IsHitTestVisible="False"/>
+                <ContentPresenter Name="SwitchInk" Content="Selected" ContentTemplate="{StaticResource DurationTabs}" IsHitTestVisible="False"/>
+            </Grid>
+        </Grid>
+    </ControlTemplate>
+    <!-- Soft Club. The Blender shell already supplies the physical keycaps. -->
+    <ControlTemplate x:Key="ClubButton" TargetType="ButtonBase">
+        <Grid Background="Transparent" Margin="1">
+            <Border Name="Sheen" Opacity="0" CornerRadius="18" Background="{StaticResource DockHover}"/>
+            <Viewbox x:Name="Face" Margin="4,0" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentPresenter RecognizesAccessKey="True"/>
+            </Viewbox>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="Name" Value="Audio"><Setter TargetName="Sheen" Property="Background" Value="Transparent"/></Trigger>
+            <Trigger Property="Name" Value="Video"><Setter TargetName="Sheen" Property="Background" Value="Transparent"/></Trigger>
+            <Trigger Property="Name" Value="Download"><Setter TargetName="Sheen" Property="Background" Value="Transparent"/></Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Sheen" Property="Background" Value="#40151139"/>
+                <Setter TargetName="Face" Property="RenderTransform"><Setter.Value><TranslateTransform Y="1.5"/></Setter.Value></Setter>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".53"/></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style x:Key="ClubKey" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ClubNav}"/>
+        <Setter Property="Foreground" Value="#F4F4FF"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="16"/><Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template" Value="{StaticResource ClubButton}"/>
+    </Style>
+    <RadialGradientBrush x:Key="ClubReflection" GradientOrigin=".42,.03" Center=".5,.3" RadiusX=".68" RadiusY=".8">
+        <GradientStop Color="#B9FFFFFF" Offset="0"/>
+        <GradientStop Color="#20FFFFFF" Offset=".44"/>
+        <GradientStop Color="#00151B38" Offset=".62"/>
+        <GradientStop Color="#61151B38" Offset="1"/>
+    </RadialGradientBrush>
+    <ControlTemplate x:Key="LightChoice" TargetType="RadioButton">
+        <Grid Background="Transparent" Margin="2">
+            <Border Name="Current" Style="{StaticResource DockPill}" Opacity="0"/>
+            <Border Name="Sheen" CornerRadius="11" Background="{StaticResource DockHover}" Opacity="0"/>
+            <StackPanel Name="Legend" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center" TextElement.Foreground="#F0F1F6">
+                <Grid Width="20" Height="20">
+                    <Ellipse Fill="{TemplateBinding Background}" Stroke="#3514192A" StrokeThickness="1"/>
+                    <Ellipse Fill="{StaticResource ClubReflection}"/>
+                </Grid>
+                <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0"/>
+            </StackPanel>
+            <Path Name="Tick" Data="M1,6 L5,10 L13,2" Stroke="#1A2230" StrokeThickness="1.9" StrokeLineJoin="Round"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Hidden"
+                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Current" Property="Opacity" Value="1"/>
+                <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Legend" Property="TextElement.Foreground" Value="#171821"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Sheen" Property="Background" Value="#31101925"/></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <ControlTemplate x:Key="ClubColour" TargetType="Button">
+        <Grid Background="Transparent">
+            <Ellipse Name="Halo" Width="25" Height="25" StrokeThickness="1.4"/>
+            <Ellipse Width="18" Height="18" Fill="{DynamicResource SelectedColour}" Stroke="#6AFFFFFF"/>
+            <Ellipse Width="18" Height="18" Fill="{StaticResource ClubReflection}"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Halo" Property="Stroke" Value="White"/></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
 </ResourceDictionary>

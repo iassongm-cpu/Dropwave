@@ -22,7 +22,7 @@ namespace Dropwave
     {
         public string Folder { get; set; }
         public string Skin { get; set; } = "Seafoam";
-        public string Housing { get; set; } = "Ronin";
+        public string Housing { get; set; } = "Gundam";
         public Dictionary<string,string> Backlights { get; set; } = new Dictionary<string,string>();
         public bool ShowWave { get; set; }
         public bool IsVideo { get; set; }

@@ -48,7 +48,6 @@ namespace Dropwave
             Button("Meter").Click += ToggleMeter;
             Button("GlassDisplay").Click += ToggleMeter;
             Button("PetDisplay").Click += (_,__) => { previewTicks=34; DrawMeter(2); beat.Start(); };
-            Button("Visor").Click += ToggleMeter;
             void ToggleMeter(object sender, RoutedEventArgs e)
             {
                 prefs.ShowWave = !prefs.ShowWave;
@@ -78,12 +77,6 @@ namespace Dropwave
         void DrawMeter(double time)
         {
             if(prefs.Housing=="Pixie") { DrawPet(time); return; }
-            if(prefs.Housing=="Ronin")
-            {
-                var segments = Matrix.EyeMeter(time, prefs.ShowWave);
-                foreach(var display in eyePixels) display.Data=segments;
-                return;
-            }
             Get<Path>("Spectrum").Data = prefs.ShowWave ? Matrix.Wave(time) : Matrix.Spectrum(time);
         }
 
@@ -180,36 +173,6 @@ namespace Dropwave
                 {
                     double h = 2 + 19*Abs(Sin(.131*x+t*.5)*Cos(.047*x-t*.61)*(.78+.22*Cos(2.3*x+t)));
                     Block(path,3*x,22-h,2,2*h);
-                }
-            }
-            shape.Freeze();
-            return shape;
-        }
-        public static Geometry EyeMeter(double t, bool wave)
-        {
-            var shape=new StreamGeometry();
-            using(var path=shape.Open())
-            {
-                // Follow the sloping brow and the lower rim without cutting
-                // off the tallest columns at either end of the display.
-                int columns=wave?42:23;
-                for(int i=0;i<columns;i++)
-                {
-                    double x=20+i*110d/columns, top=74+(x-10)*44/128;
-                    double bottom=(x<49?101+(x-14)*26/35:127+(x-49)*7/83)-5;
-                    double h=bottom-top;
-                    if(wave)
-                    {
-                        double half=h*(.045+.43*Abs(Sin(.28*i+.5*t)*Cos(.07*i-t*.7)));
-                        Block(path,x,(bottom+top)*.5-half,1.8,2*half);
-                    }
-                    else
-                    {
-                        double level=baseLevels[i]+(t==0?0:1.75*Sin(t*1.8-.25*i)+1.35*Sin(i*2.8+t));
-                        int count=Max(1,(int)Round(h/3.5*Min(1,level/9+.07)));
-                        for(int j=0;j<count;j++) Block(path,x,bottom-j*3.5-2.4,3.7,2.4);
-                        if(count>2 && i%4!=0) Block(path,x,bottom-count*3.5-2.4,3.7,1);
-                    }
                 }
             }
             shape.Freeze();

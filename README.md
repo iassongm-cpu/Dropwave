@@ -4,7 +4,7 @@ Dropwave is a skinnable desktop app for saving individual videos, songs and clip
 
 ## Download for Mac · preview
 
-**[Apple silicon (.dmg)](https://github.com/iassongm-cpu/Dropwave/releases/download/mac-v1.5.1-beta.1/Dropwave-Apple-Silicon.dmg)** · **[Intel (.dmg)](https://github.com/iassongm-cpu/Dropwave/releases/download/mac-v1.5.1-beta.1/Dropwave-Intel.dmg)** · [Checksums and test status](https://github.com/iassongm-cpu/Dropwave/releases/tag/mac-v1.5.1-beta.1)
+**[Apple silicon (.dmg)](https://github.com/iassongm-cpu/Dropwave/releases/download/mac-v1.6.0-beta.1/Dropwave-Apple-Silicon.dmg)** · **[Intel (.dmg)](https://github.com/iassongm-cpu/Dropwave/releases/download/mac-v1.6.0-beta.1/Dropwave-Intel.dmg)** · [Checksums and test status](https://github.com/iassongm-cpu/Dropwave/releases/tag/mac-v1.6.0-beta.1)
 
 Targets macOS 13 Ventura or later. Check **Apple menu → About This Mac**. Choose Apple silicon for an Apple M-series chip or Intel for an Intel processor. Open the disk image, drag **Dropwave** into **Applications**, eject the image and open the app from Applications. Stay online for the first launch while it downloads and verifies the media tools.
 
@@ -16,7 +16,7 @@ Run **Dropwave-Setup-x64.exe** and follow the prompts. Setup installs Dropwave f
 
 Requires Windows 10 or 11 (x64) with .NET Framework 4.8. The installer is unsigned, so Windows may display an unknown publisher warning. A SHA-256 checksum is available on the [release page](https://github.com/iassongm-cpu/Dropwave/releases/latest).
 
-![Dropwave on first launch with the Ronin V3 skin](docs/ronin.png)
+Version 1.6.0 includes five 3D skins. Press **Ctrl+K** on Windows or **⌘K** on Mac to switch between Gundam, Pixie, Vortex, Tidal and Plum. [Preview all five](docs/series.png)
 
 ## Build from source on Windows (optional)
 
@@ -44,7 +44,7 @@ You can also drag a link into the box. If a file with the same title exists, Dro
 
 ## Saving a clip
 
-Choose **Length → Custom clip** before or after pasting your link. The time fields appear on the display, or on the right panel in Ronin. Entering, replacing or clearing the link keeps your edits. Pasting a web link while either time field is selected sends it to the link box. Use **New** or **Ctrl+N** to clear everything and return to **Full length**.
+Choose **Custom clip** before or after pasting your link. On Tidal and Plum, open **Length** first. On the wider skins, use the right panel. Entering, replacing or clearing the link keeps your edits. Pasting a web link while either time field is selected sends it to the link box. Use **New** or **Ctrl+N** to clear everything and return to **Full length**.
 
 Type four digits for minutes and seconds, or six to include hours. Dropwave adds the colons as you type. For a 45-second clip, type **0115** and **0200** to select **01:15 → 02:00**. For ten seconds, type **0010**. For an hour, two minutes and three seconds, type **010203**. You can also enter times with colons or fractional seconds such as **01:15.5**.
 
@@ -56,15 +56,17 @@ Dropwave downloads the source to temporary storage, trims it on this PC and save
 
 ## Personalise the player
 
-Click the round **layers** button at the top left or press **Ctrl+K**. New profiles start with **Ronin V3** and Seafoam eyes. Select **Ronin V2** for the glass visor, **Pixie** for a clickable pixel pet, or **Vortex** for a dark circular display. Choose **Original** for brushed silver, **Tidal** for translucent blue, **Plum** for purple resin or **Ronin** for a white mecha helmet. Ronin places the link and format controls on the left, the live display in the visor, and the length and download controls on the right. Changing skins preserves your link and clip times.
+Click the **layers** button or press **Ctrl+K**. The player remembers your last selection. Switching skins keeps your link and clip times.
 
-![Skin chooser](docs/skins.png)
+**Gundam** is the default. It keeps the lavender helmet and glowing eyes from Soft Club. **Pixie** has a clickable pixel pet and **Vortex** has a circular spectrum display. **Tidal** and **Plum** put the same controls on a compact blue or purple player.
 
-The **coloured light** shows your current backlight. Click it or press **Ctrl+B** to pick a preset. For a custom colour, drag along the rainbow strip and choose a shade in the box above it, or enter a six-digit hex code such as **#37B89C**. Choose **Use colour** to apply it. **Back** discards an unconfirmed change. Each skin remembers its own colour. Dropwave opens with your last skin and colour.
+![Gundam, Pixie and Vortex alongside the compact Tidal and Plum players](docs/series.png)
 
-Click the equalizer or either of Ronin’s eyes to switch between bars and a waveform. Ronin shows the format and status on its forehead. The eye displays animate while a download is active. The percentage and progress bar below the file settings show actual progress.
+The **coloured light** shows your current backlight. Click it or press **Ctrl+B** to pick a preset. On Tidal and Plum you can also set a custom colour. To do so, drag along the rainbow strip and choose a shade in the box above it, or enter a six-digit hex code such as **#37B89C**. Choose **Use colour** to apply it. **Back** discards an unconfirmed change. Each skin remembers its own colour. Dropwave opens with your last skin and colour.
 
-Drag the metal casing to move the window. The two round buttons at the top right minimise and close the app. The gear opens Settings, and History shows recently saved files. Click Back on the LCD to return.
+Move the pointer outside the window to tilt the player towards it. Move back inside to return to the front view. Turning off system animations keeps the player still.
+
+Drag the casing to move the window. The buttons at the top right minimise and close the app. The gear opens Settings, and History shows recently saved files.
 
 ## Choosing a format
 
@@ -97,7 +99,7 @@ Dropwave handles one public video or song at a time. Use links to individual ite
 
 The Windows version uses WPF on .NET Framework 4.8. The Mac preview uses Electron. Both call yt-dlp through its structured output and progress templates. FFprobe checks the streams and FFmpeg creates the chosen format. Deno supports YouTube extraction. The app uses no local web server during normal operation.
 
-The source is in **src**. For development, use Windows PowerShell 5.1 in STA mode and a .NET SDK with Roslyn C# 9 or newer. Close Dropwave before rebuilding with **build.ps1**. The build generates the Windows icon from **src/Icon.xaml** and renders the silver casing from **art/Housing.cs**. Both are embedded in the program. Additional shells are drawn in WPF using SkinArt.cs, Plum.cs, Ronin.cs, VisorShell.cs and Wings.cs.
+Windows source lives in **src**. Use Windows PowerShell 5.1 in STA mode and a .NET SDK with Roslyn C# 9 or newer. Close Dropwave before rebuilding with **build.ps1**. The Windows build embeds the icon from **src/Icon.xaml** and the same Blender meshes and baked textures used by the Mac app. The Gundam assets live in **mac/assets/SoftClub** for compatibility. The four other skins live in **mac/assets/Series**. The Windows app uses WPF Viewport3D for motion and the Mac app uses WebGL.
 
 - **tests/RunTests.ps1** creates a short synthetic clip and serves it over loopback. Requires Python 3 via the Windows py launcher and FFmpeg and FFprobe on PATH. It checks all eight formats, resolution limits, naming collisions and cancellation.
 - **tests/WindowTests.ps1** exercises the app's controls using an isolated profile under **build/ui**. Its optional **-YouTube** switch downloads a five-second public yt-dlp test fixture as MP3 and MP4. **-Update** runs the actual app-local updater. Test output is under **build**.

@@ -135,9 +135,9 @@ namespace Dropwave
         void UpdateLength()
         {
             bool edit = IsClip && InMain && activeState != "Busy";
-            if (IsRonin) ArrangeClip(edit);
+            if (IsWide) ArrangeClip(edit);
             Show("ClipPanel", edit);
-            Show("Meter", !edit && !IsRonin);
+            Show("Meter", !edit && !IsWide);
             bool valid = ReadClip(false, out double start, out double? end);
             bool trim = IsClip && (!valid || start > 0 || end.HasValue);
             string action = "Download " + format.SelectedItem + (trim ? " clip" : "");

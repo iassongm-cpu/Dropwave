@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -21,7 +21,7 @@ using Path = System.IO.Path;
 [assembly: AssemblyTitle("Dropwave")]
 [assembly: AssemblyProduct("Dropwave")]
 [assembly: AssemblyDescription("Audio and video downloader")]
-[assembly: AssemblyVersion("1.5.1.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Dropwave
@@ -29,12 +29,13 @@ namespace Dropwave
     public static class Program
     {
         [STAThread]
-        public static void Main()
+        public static void Main(string[] args)
         {
             try
             {
                 var app = new Application();
                 var view = new MainView(Preferences.DefaultPath);
+                if (args.Contains("--soft-club") || args.Contains("--gundam")) view.OpenSoftClub();
                 app.Run(view.Window);
             }
             catch (Exception ex)
@@ -151,6 +152,8 @@ namespace Dropwave
         void SelectMode(bool isVideo)
         {
             prefs.IsVideo = isVideo;
+            Show("SoftVideo", isVideo);
+            UpdatePocketKeys();
             updating = true;
             var values = isVideo ? video : audio;
             string selected = isVideo ? prefs.Video : prefs.Audio;
@@ -186,7 +189,7 @@ namespace Dropwave
         void SetFolder()
         {
             string path = prefs.Folder;
-            if (IsRonin && path.Length > 21)
+            if (IsWide && path.Length > 21)
             {
                 // Show the destination, rather than a cut-off user profile path.
                 string folder = Path.GetFileName(path.TrimEnd('\\', '/'));
@@ -431,6 +434,7 @@ namespace Dropwave
 
         async void Keys(object sender, KeyEventArgs e)
         {
+            if (IsWide && DockKey(e)) { e.Handled = true; return; }
             if (format.IsDropDownOpen || quality.IsDropDownOpen || length.IsDropDownOpen) return;
             bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
             if (checking || job != null) return;
@@ -472,6 +476,8 @@ namespace Dropwave
 
         void Page(string page)
         {
+            if (IsWide && page == "ColourMenu") { ToggleLights(); return; }
+            CloseLights();
             bool open = page != "Form";
             Show("Recents", page == "Recents");
             Show("Options", page == "Options");
@@ -507,7 +513,7 @@ namespace Dropwave
         void RenderHistory()
         {
             var list = Get<StackPanel>("Items");
-            Label("HistoryCount").Text = prefs.History.Count == 0 && !IsRonin ? "" : prefs.History.Count == 1 ? "01 FILE" : prefs.History.Count.ToString("D2") + " FILES";
+            Label("HistoryCount").Text = prefs.History.Count == 0 && !IsWide ? "" : prefs.History.Count == 1 ? "01 FILE" : prefs.History.Count.ToString("D2") + " FILES";
             list.Children.Clear();
             Show("Empty", prefs.History.Count == 0);
             Show("Forget", prefs.History.Count > 0);
@@ -539,7 +545,7 @@ namespace Dropwave
                 details.Children.Add(new TextBlock { Text = Path.GetFileName(file), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
                 details.Children.Add(new TextBlock {
                     Text = Size(item.Bytes) + "   ·   " + item.When.ToLocalTime().ToString("d MMM yyyy, HH:mm"),
-                    Margin = new Thickness(0,4,0,0), FontSize = IsRonin ? 11 : 13, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Brush("Muted") });
+                    Margin = new Thickness(0,4,0,0), FontSize = IsWide ? 11 : 13, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Brush("Muted") });
                 row.Children.Add(details);
             }
         }

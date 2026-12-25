@@ -22,6 +22,7 @@ function Open-TestView {
     $win.ShowInTaskbar = $false
     $win.ShowActivated = $false
     $win.Show()
+    Reset-TestCursor
     Invoke-Ui
 }
 function Invoke-Ui {
@@ -56,7 +57,7 @@ function Test-ControlTarget([string]$name) {
 function Invoke-Button($name){
     $button = $win.FindName($name)
     if (!$button.IsEnabled -or !$button.IsVisible) { throw "Button unavailable: $name" }
-    if ($name -in 'Colours','Skins','Visor','UseColour','SkinOriginal','SkinRonin','SkinTidal','SkinPlum','Amber','Lime','Ice','Violet') {
+    if ($name -like 'Skin*' -or $name -in 'Colours','UseColour','Amber','Lime','Ice','Violet') {
         Test-ControlTarget $name
     }
     # OnClick toggles CheckBox and RadioButton before sending the Click event.
@@ -160,11 +161,13 @@ function Select-Housing([string]$name, [string]$accent, [switch]$Preview) {
     if (!$win.FindName('Gallery').IsVisible -or $win.FindName('Form').IsVisible) {
         throw 'Expected skin previews in place of the form'
     }
-    foreach ($tile in 'SkinOriginal','SkinTidal','SkinPlum','SkinRonin') {
+    if ($win.FindName('SkinTiles').Children.Count -ne 5) { throw 'Expected five player models' }
+    foreach ($tile in 'SkinGundam','SkinPixie','SkinVortex','SkinTidal','SkinPlum') {
         if (!$win.FindName($tile).IsVisible) { throw "Missing skin preview $tile" }
     }
     if ($Preview -and $name -eq 'Tidal') { Save-Preview 'skins' }
     Invoke-Button "Skin$name"
+    Reset-TestCursor
     $saved = [Dropwave.Preferences]::Read($settings)
     if (!$win.FindName('Form').IsVisible -or $win.FindName('Gallery').IsVisible -or
         !$win.FindName('Length').IsEnabled -or !$win.FindName('Housing').Source -or
@@ -172,60 +175,217 @@ function Select-Housing([string]$name, [string]$accent, [switch]$Preview) {
         throw "Expected $name with $accent backlight, got $($saved.Housing) with $($saved.Skin)"
     }
     Test-Accent $accent
-    if ($Preview) { Save-Preview ($name.ToLowerInvariant()) }
-}
-function Test-Ronin {
-    $shell = $win.FindName('Shell')
-    if ($shell.Width -ne 1120 -or $shell.Height -ne 540 -or $win.FindName('Meter').IsVisible) {
-        throw 'Expected the wide Ronin visor layout without the original meter'
+    if ($Preview) {
+        Save-Preview ($name.ToLowerInvariant())
+        if ($name -ne 'Gundam') {
+            if ([Windows.SystemParameters]::ClientAreaAnimation) {
+                Move-TestCursor ([Windows.Point]::new(-245,250)) X -1
+                Save-Preview ($name+'-turned')
+                Move-TestCursor ([Windows.Point]::new(340,250))
+            }
+            Invoke-Button 'Video'
+            Save-Preview ($name+'-video')
+            Invoke-Button 'Audio'
+            Test-WingControls
+        }
     }
-    foreach ($name in 'Visor','Colours','Skins','Audio','Video','History','Settings','Link','Paste',
+}
+function Reset-TestCursor {
+    # The test window is offscreen. Drive its actual easing code without moving
+    # the user's pointer or letting the desktop position override the test.
+    $timer = $view.GetType().GetField('watchCursor',$privateInstance).GetValue($view)
+    if ($timer) { $timer.Stop() }
+    if ([Windows.SystemParameters]::ClientAreaAnimation) {
+        Move-TestCursor ([Windows.Point]::new(680,300))
+    }
+}
+function Move-TestCursor([Windows.Point]$point, [string]$axis = '', [int]$sign = 0) {
+    $following = $view.GetType().GetField('following',$privateInstance)
+    $looking = $view.GetType().GetField('looking',$privateInstance)
+    $model = $win.FindName('SoftModel')
+    $deck = $win.FindName('Deck')
+    $rotations = [Collections.Generic.HashSet[double]]::new()
+    Invoke-ViewMethod 'Aim' @($point)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    while ($following.GetValue($view)) {
+        if ($clock.ElapsedMilliseconds -gt 3000) { throw "Gundam did not settle at $point" }
+        Start-Sleep -Milliseconds 10
+        # Pump WPF normally, then explicitly advance if an offscreen window
+        # did not receive another CompositionTarget.Rendering event.
+        Invoke-Ui
+        if ($following.GetValue($view)) { Invoke-ViewMethod 'Follow' @($null,[EventArgs]::Empty) }
+        if ($axis -and $model.IsVisible -and $deck.Opacity -eq 0 -and $following.GetValue($view)) {
+            # Inspect the model's actual transformed forward vector. A smooth
+            # target driving a handful of discrete poses must still fail.
+            $matrix = $model.Children[0].Transform.Value
+            $component = if ($axis -eq 'X') { $matrix.M31 } else { $matrix.M32 }
+            [void]$rotations.Add([Math]::Round($component,6))
+        }
+    }
+    Invoke-Ui
+    $at = $looking.GetValue($view)
+    if (!$axis) {
+        if ([Math]::Abs($at.X) + [Math]::Abs($at.Y) -gt .001 -or !$model.IsVisible -or
+            !$model.Children[0].Transform.Value.IsIdentity -or !$deck.IsHitTestVisible) {
+            throw "Pointer inside the player must restore the neutral interactive view at $point"
+        }
+        return
+    }
+    if ($at.$axis * $sign -le 0 -or !$model.IsVisible -or !$model.Children.Count -or
+        $deck.Opacity -ne 0 -or !$deck.IsHitTestVisible) {
+        throw "Expected a 3D turn toward $point with a hit-testable deck, got $at"
+    }
+    if ($rotations.Count -lt 10) { throw "Only $($rotations.Count) intermediate 3D orientations toward $point" }
+    Test-ControlTarget 'Download'
+}
+function Test-WingControls {
+    foreach ($name in 'Colours','Skins','Audio','Video','History','Settings','Link','Paste',
         'Format','Quality','Length','Choose','OpenFolder','Download','Minimize','Close') {
         $control = $win.FindName($name)
         Test-ControlTarget $name
         if (!$control.IsVisible -or !$control.IsEnabled -or $control.ActualWidth -le 0 -or $control.ActualHeight -le 0) {
-            throw "Missing or disabled Ronin control $name"
+            throw "Missing or disabled wing control $name"
         }
         $centre = $control.TranslatePoint([Windows.Point]::new($control.ActualWidth/2, $control.ActualHeight/2), $win)
         if ($centre.X -lt 0 -or $centre.X -ge $win.ActualWidth -or $centre.Y -lt 0 -or $centre.Y -ge $win.ActualHeight) {
-            throw "Ronin control $name is outside the player"
+            throw "Wing control $name is outside the player"
         }
     }
-    $pixels = $view.GetType().GetField('eyePixels',$privateInstance).GetValue($view)
-    $originalBars = $pixels[0].Data
-    if ($pixels.Count -ne 2 -or !$originalBars -or $originalBars.IsEmpty() -or
-        $originalBars -ne $pixels[1].Data) {throw 'Missing paired visor screens'}
-    Invoke-Button 'Visor'
-    if ($pixels[0].Data -eq $originalBars -or $pixels[0].Data -ne $pixels[1].Data) {throw 'Eye displays did not switch together'}
-    if (![Dropwave.Preferences]::Read($settings).ShowWave) { throw 'Ronin visor did not switch the EQ' }
-    Save-Preview 'ronin-wave'
-    Invoke-Button 'Visor'
-    if ([Dropwave.Preferences]::Read($settings).ShowWave) { throw 'Ronin visor did not restore the EQ' }
-    Invoke-Button 'Skins'
-    if (!$win.FindName('Gallery').IsVisible) { throw 'Ronin gallery did not open' }
-    Save-Preview 'ronin-skins'
-    Invoke-Button 'History'
-    Open-ColourMenu
-    Save-Preview 'ronin-colours'
-    Invoke-Button 'History'
+}
+function Test-ClubDock {
+    $quality = $win.FindName('Quality')
+    $previous = $quality.SelectedIndex
+    foreach ($name in 'UrlBox','FolderInset','PickerLid') {
+        $stops = $win.FindName($name).Background.GradientStops
+        if (!$stops.Count -or ($stops | Where-Object { $_.Color.A -ge 128 })) {
+            throw "Expected a translucent glass surface on $name"
+        }
+    }
+    foreach ($name in 'Format','Quality') {
+        Test-ControlTarget $name
+        $tab = $win.FindName($name)
+        $down = [Windows.Input.MouseButtonEventArgs]::new([Windows.Input.Mouse]::PrimaryDevice,
+            [Environment]::TickCount, [Windows.Input.MouseButton]::Left)
+        $down.RoutedEvent = [Windows.UIElement]::PreviewMouseLeftButtonDownEvent
+        $tab.RaiseEvent($down)
+        Invoke-Ui
+        $items = $win.FindName('PickerItems').Children
+        if (!$down.Handled -or $tab.IsDropDownOpen -or $tab.Tag -ne 'Active' -or
+            !$win.FindName('PickerList').IsHitTestVisible -or $items.Count -ne $tab.Items.Count) {
+            throw "Expected $name to open in the LCD dock"
+        }
+    }
+    $next = ($previous + 1) % $quality.Items.Count
+    $items[$next].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    Invoke-Ui
+    if ($quality.SelectedIndex -ne $next -or $win.FindName('PickerList').IsHitTestVisible) {
+        throw 'Choosing a quality should update the setting and dismiss the dock'
+    }
+    $quality.SelectedIndex = $previous
+    Invoke-Ui
+}
+function Test-ClubLights {
+    Invoke-Button 'Colours'
+    if (!$win.FindName('LightMenu').IsVisible -or !$win.FindName('Form').IsVisible -or
+        $win.FindName('Hex').IsVisible -or $win.FindName('LightOptions').Children.Count -ne 6) {
+        throw 'Gundam should open a six-preset menu over the player'
+    }
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    while ($timer.ElapsedMilliseconds -lt 250) { Invoke-Ui; Start-Sleep -Milliseconds 12 }
+    foreach ($name in 'Lime','Seafoam','Ice','Violet','Rose','Amber') { Test-ControlTarget "Light$name" }
+    Save-Preview 'softclub-colour'
+    Invoke-Button 'LightRose'
+    Test-Accent 'Rose'
+    if ($win.FindName('LightMenu').IsVisible) { throw 'Choosing a light should dismiss the dropdown' }
+
+    # Inspect rendered light sources, not just the colour stored in preferences.
+    $frame = [Windows.Media.Imaging.RenderTargetBitmap]::new(1360,600,
+        96*1360/$win.ActualWidth,96*600/$win.ActualHeight,[Windows.Media.PixelFormats]::Pbgra32)
+    $frame.Render($win)
+    $pixel = [byte[]]::new(4)
+    foreach ($point in (680,210),(620,392),(739,392),(490,362),(870,362),(274,185),(1086,185)) {
+        $frame.CopyPixels([Windows.Int32Rect]::new($point[0],$point[1],1,1),$pixel,4,0)
+        if ($pixel[2] -lt ($pixel[1]+35)) { throw "Rose emission missing at $point" }
+    }
+    foreach ($x in 180,1170) {
+        $frame.CopyPixels([Windows.Int32Rect]::new($x,330,1,1),$pixel,4,0)
+        if ($pixel[3] -lt 245 -or ($pixel[0..2] | Measure-Object -Maximum).Maximum -gt 46) { throw 'Black glass was lost on preset change' }
+    }
+    Invoke-Button 'Colours'
+    Invoke-Button 'LightSeafoam'
+    Test-Accent 'Seafoam'
+}
+function Test-SoftClub {
+    $shell = $win.FindName('Shell')
+    $area = [Windows.SystemParameters]::WorkArea
+    if ($shell.Width -ne 1360 -or $shell.Height -ne 600 -or
+        $win.ActualWidth -gt $area.Width -or $win.ActualHeight -gt $area.Height -or
+        !$win.FindName('SoftHead').IsVisible -or !$win.FindName('SoftHead').Source -or
+        $win.FindName('Meter').IsVisible -or $null -ne $win.FindName('Visor')) {
+        throw 'Expected the Gundam player fitted to the work area'
+    }
+    Test-WingControls
+    Test-ClubDock
+    Test-ClubLights
+    if ([Windows.SystemParameters]::ClientAreaAnimation) {
+        Move-TestCursor ([Windows.Point]::new(-225,300)) X -1
+        Save-Preview 'softclub-look-1'
+        Move-TestCursor ([Windows.Point]::new(1600,300)) X 1
+        Save-Preview 'softclub-look-2'
+        Move-TestCursor ([Windows.Point]::new(680,-230)) Y -1
+        Save-Preview 'softclub-look-3'
+        Move-TestCursor ([Windows.Point]::new(680,850)) Y 1
+        Save-Preview 'softclub-look-4'
+        Move-TestCursor ([Windows.Point]::new(100,450))
+        Test-WingControls
+        Save-Preview 'softclub-neutral'
+    }
+    Invoke-Button 'Video'
+    if (!$win.FindName('SoftVideo').IsVisible -or !$win.FindName('SoftVideo').Source -or
+        $win.FindName('Format').SelectedItem -ne 'MP4') { throw 'Gundam video mode failed' }
+    Test-WingControls
+    Save-Preview 'softclub-video'
+    Invoke-Button 'Colours'
+    Invoke-Button 'LightIce'
+    Test-Accent 'Ice'
+    $win.Close()
+    Open-TestView
+    if ([Dropwave.Preferences]::Read($settings).Housing -cne 'Gundam' -or
+        !$win.FindName('SoftHead').IsVisible -or !$win.FindName('SoftVideo').IsVisible -or
+        !$win.FindName('Video').IsChecked) { throw 'Gundam or video mode lost on restart' }
+    Test-Accent 'Ice'
+    Invoke-Button 'Audio'
+    if ($win.FindName('SoftVideo').IsVisible -or $win.FindName('Format').SelectedItem -ne 'MP3') {
+        throw 'Gundam did not return to audio mode'
+    }
     Invoke-Button 'Settings'
-    if (!$win.FindName('Options').IsVisible) { throw 'Ronin settings did not open' }
-    Save-Preview 'ronin-settings'
+    Test-Settings $true $false
+    foreach ($name in 'AutoReveal','Remember','Update','History') { Test-ControlTarget $name }
+    Save-Preview 'softclub-settings'
     Invoke-Button 'History'
     $win.FindName('Length').SelectedIndex = 1
     $win.FindName('ClipStart').Text = '0115'
     $win.FindName('ClipEnd').Text = '0200'
-    Save-Preview 'ronin-clip'
-    if (!$win.FindName('ClipStart').IsVisible -or !$win.FindName('ClipEnd').IsVisible -or
-        $win.FindName('ClipDuration').Text -ne '00:45') { throw 'Ronin clip editor did not retain the range' }
+    Save-Preview 'softclub-clip'
+    foreach ($name in 'ClipStart','ClipEnd','Length','Choose','Download') { Test-ControlTarget $name }
+    Invoke-Button 'Skins'
+    foreach ($tile in $win.FindName('SkinTiles').Children) { Test-ControlTarget $tile.Name }
+    Save-Preview 'softclub-skins'
+    $key = [Windows.Input.KeyEventArgs]::new([Windows.Input.Keyboard]::PrimaryDevice,
+        [Windows.PresentationSource]::FromVisual($win), 0, [Windows.Input.Key]::Escape)
+    $key.RoutedEvent = [Windows.Input.Keyboard]::PreviewKeyDownEvent
+    $win.RaiseEvent($key)
+    Invoke-Ui
+    if (!$key.Handled -or $win.FindName('Gallery').IsVisible -or !$win.FindName('ClipStart').IsVisible -or
+        $win.FindName('ClipDuration').Text -ne '00:45') { throw 'Escape failed to restore the Gundam clip' }
     $win.FindName('ClipEnd').Text = '0045'
     Test-Correction 'CHECK END TIME' 'later than 01:15'
-    Save-Preview 'ronin-error'
+    Save-Preview 'softclub-error'
+    Test-ControlTarget 'Retry'
     Invoke-ViewMethod 'NewLink'
-    Test-OfflineStates 'ronin-'
+    Test-OfflineStates 'softclub-'
 }
 function Test-Skins {
-    # Capture the default looks, then check that each keeps an independent backlight.
     Select-Housing 'Tidal' 'Ice' -Preview
     Set-Accent 'Violet'
     Select-Housing 'Plum' 'Lime' -Preview
@@ -233,29 +393,29 @@ function Test-Skins {
     Select-Housing 'Pixie' '#C6D79A' -Preview
     Invoke-Button 'PetDisplay'
     Save-Preview 'pixie-play'
-    Select-Housing 'Visor' 'Seafoam' -Preview
-    Invoke-Button 'GlassDisplay'
-    Invoke-Button 'GlassDisplay'
+    Test-ClubDock
     Select-Housing 'Vortex' '#FF4519' -Preview
-    Select-Housing 'Ronin' 'Seafoam' -Preview
-    Test-Ronin
+    Invoke-Button 'GlassDisplay'
+    Invoke-Button 'GlassDisplay'
+    Test-ClubDock
+    Select-Housing 'Gundam' 'Seafoam' -Preview
+    Test-SoftClub
+    Select-Housing 'Plum' 'Ice'
     Set-Accent 'Amber'
-    Save-Preview 'ronin-amber'
     Set-CustomColour
     $win.Close()
     Open-TestView
-    if ([Dropwave.Preferences]::Read($settings).Housing -cne 'Ronin' -or !$win.FindName('Visor').IsVisible) {
-        throw 'The Ronin skin was lost on restart'
-    }
+    if ([Dropwave.Preferences]::Read($settings).Housing -cne 'Plum') { throw 'Model lost on restart' }
     Test-Accent '#37B89C'
+    Set-Accent 'Ice'
     Select-Housing 'Tidal' 'Violet'
     Select-Housing 'Plum' 'Ice'
-    Select-Housing 'Ronin' '#37B89C'
-    Select-Housing 'Original' 'Lime' -Preview
+    Select-Housing 'Gundam' 'Ice'
+    Select-Housing 'Tidal' 'Violet'
     if (@('Lime','Ice','Violet','Amber' | ForEach-Object { $swatches[$_] } | Sort-Object -Unique).Count -ne 4) {
         throw 'The four presets did not produce four distinct colours'
     }
-    Write-Host 'Passed gallery, six skins, both Ronin variants, saved backlights and restart'
+    Write-Host 'Passed gallery, all five skins, saved backlights and restart'
 }
 
 # Deliberately save a different quality per format, then revisit them after a restart.
@@ -431,7 +591,7 @@ function Test-ClipEditor {
     if ($end.Text -ne '00:45' -or $link.Text -ne 'https://example.invalid/replaced' -or !$end.IsVisible) {
         throw 'Switching skins lost the clip or link'
     }
-    Select-Housing 'Original' 'Lime'
+    Select-Housing 'Tidal' 'Violet'
     $view.GetType().GetField('sourceError', $privateInstance).SetValue($view, 'No video or song found here.')
     Invoke-ViewMethod 'OnLinkChecked'
     if (!$win.FindName('Error').IsVisible -or $win.FindName('Retry').Content -ne 'Recheck' -or
@@ -505,6 +665,7 @@ function Test-OfflineStates([string]$prefix = '') {
     Invoke-Ui
     Invoke-ViewMethod 'Progress' @('Downloading audio', 0.64, '4.8 MB   /   2.1 MB/s   /   0:02 left')
     Save-Preview ($prefix + 'progress')
+    if ($prefix -eq 'softclub-') { Test-ControlTarget 'Cancel' }
     if ($win.FindName('Percent').Text -ne '64%' -or $win.FindName('Inputs').IsEnabled -or
         !$win.FindName('Cancel').IsVisible) { throw 'Invalid busy state' }
     $entries = $view.GetType().GetField('prefs', $privateInstance).GetValue($view).History
@@ -519,9 +680,31 @@ function Test-OfflineStates([string]$prefix = '') {
     $win.FindName('Filename').Text = [IO.Path]::GetFileName($entries[0].File)
     Invoke-ViewMethod 'State' @('Result')
     Save-Preview ($prefix + 'finished')
+    if ($prefix -eq 'softclub-') {
+        foreach ($name in 'PlayFile','Reveal','Another') { Test-ControlTarget $name }
+    }
     Invoke-Button 'History'
     Save-Preview ($prefix + 'history')
     if ($win.FindName('Items').Children.Count -ne 3 -or $win.FindName('Empty').IsVisible) { throw 'Missing history rows' }
+    if ($prefix -eq 'softclub-') {
+        Test-ControlTarget 'Forget'
+        foreach ($action in $win.FindName('Items').Children[0].Child.Children[0,1]) {
+            if ($action.Content.Stroke.Color -ne [Windows.Media.Colors]::White) { throw 'Expected white history icons' }
+        }
+        $scroll = $win.FindName('HistoryScroll')
+        $bar = $scroll.Template.FindName('PART_VerticalScrollBar',$scroll)
+        $thumb = $bar.Track.Thumb
+        $grip = $thumb.Template.FindName('Grip',$thumb)
+        if (!$bar.IsVisible -or !$grip -or $grip.ActualWidth -gt 6 -or $thumb.ActualWidth -lt 15) {
+            throw 'Expected a slim Gundam history scrollbar with a wider drag target'
+        }
+        $page = $bar.Track.IncreaseRepeatButton
+        $page.GetType().GetMethod('OnClick', $privateInstance).Invoke($page, $null)
+        Invoke-Ui
+        if ($scroll.VerticalOffset -le 0) { throw 'Clicking the history track did not scroll the list' }
+        $scroll.ScrollToTop()
+        Invoke-Ui
+    }
     $entries.Clear()
     Invoke-Button 'History'
     Invoke-Button 'Another'
@@ -531,9 +714,9 @@ function Test-OfflineStates([string]$prefix = '') {
 }
 try {
     Open-TestView
-    if ($pref.Skin -cne 'Seafoam' -or $pref.Housing -cne 'Ronin' -or !$win.FindName('Visor').IsVisible) { throw 'Expected Ronin V3 on first launch' }
+    if ($pref.Skin -cne 'Seafoam' -or $pref.Housing -cne 'Gundam' -or !$win.FindName('SoftHead').IsVisible) { throw 'Expected Gundam on first launch' }
     Save-Preview 'first-launch'
-    Select-Housing 'Original' 'Lime'
+    Select-Housing 'Plum' 'Lime'
     Save-Preview 'audio'
     Test-Colours
     Test-Skins
